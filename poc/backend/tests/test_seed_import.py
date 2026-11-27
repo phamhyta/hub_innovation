@@ -53,10 +53,10 @@ def _edit_copy(tmp_path, fn):
 def test_import_counts_and_tables(seeded):
     session, r = seeded
     assert r.indicators_updated == 46
-    assert r.by_sheet == {"fact_observation": {"new": 195}, "fact_sim_quarterly": {"new": 216},
+    assert r.by_sheet == {"fact_observation": {"new": 194}, "fact_sim_quarterly": {"new": 216},
                           "fact_province": {"new": 168}}
     assert r.observations["removed"] == 0 and not r.warnings
-    assert len(_current_seed(session)) == 579
+    assert len(_current_seed(session)) == 578
     assert session.scalar(select(func.count()).select_from(Region)) == 35
     assert session.scalar(select(func.count()).select_from(ReadinessScore)) == 46 * 8
     assert session.scalar(select(func.count()).select_from(KpiCard)) == 15
@@ -73,10 +73,19 @@ def test_real_values_status_and_metadata(seeded):
     p = _point(session, "0101", "2025")
     assert p.value == 2499736 and p.unit == "người"
     assert p.data_status == "official_caveat" and not p.is_simulated and p.status == DataStatus.PUBLISHED
-    assert p.origin == "seed:S_RPT" and "Annex A" in p.excerpt and p.source.domain == "seed"
+    assert p.origin == "seed:S_RPT2" and "Phụ lục A" in p.excerpt and p.source.domain == "seed"
     # số của báo cáo bản 27/11 thay số bản 15/09
     q = _point(session, "0102", "2025")
     assert q.value == 26686 and q.origin == "seed:S_RPT2"
+    # 0206: Phụ lục A bản 27/11 ghi 2.029 (tổng bảng kết quả), không còn 2.298 của bản 15/09
+    r = _point(session, "0206", "2025")
+    assert r.value == 2029 and r.origin == "seed:S_RPT2" and "2.298" in r.meta["note"]
+    # số bản 27/11 nêu lại đúng như cũ chỉ lưu một dòng, ghi nguồn bản 27/11
+    for code in ("0402", "0423", "0424"):
+        rows = session.scalars(select(DataPoint).join(Indicator).where(
+            Indicator.code == code, DataPoint.period == "2025", DataPoint.region_code == "VN", DataPoint.breakdown == TOTAL,
+            DataPoint.is_current.is_(True), DataPoint.origin.startswith("seed:S_RPT"))).all()
+        assert [x.origin for x in rows] == ["seed:S_RPT2"], code
     ind = session.scalar(select(Indicator).where(Indicator.code == "0101"))
     assert ind.indicator_set == "2244" and ind.name_en.startswith("Human resources")
     assert ind.aggregation_rule == "last" and ind.visibility == "public" and ind.frequency == "Y"
@@ -101,8 +110,8 @@ def test_simulated_and_province_points_are_flagged(seeded):
 def test_reimport_is_idempotent(seeded):
     session, _ = seeded
     r2 = import_seed(session, settings.seed_path)
-    assert r2.observations == {"unchanged": 579, "removed": 0}
-    assert len(_current_seed(session)) == 579
+    assert r2.observations == {"unchanged": 578, "removed": 0}
+    assert len(_current_seed(session)) == 578
 
 
 def test_changed_file_updates_and_keeps_history(seeded, tmp_path):
@@ -134,7 +143,7 @@ def test_changed_file_updates_and_keeps_history(seeded, tmp_path):
 def test_dry_run_writes_nothing(loaded):
     session, _ = loaded
     r = import_seed(session, settings.seed_path, dry_run=True)
-    assert r.observations["new"] == 579 and r.release_id is None
+    assert r.observations["new"] == 578 and r.release_id is None
     assert session.scalar(select(func.count()).select_from(DataPoint)) == 0
     assert session.scalar(select(func.count()).select_from(DataRelease)) == 0
 

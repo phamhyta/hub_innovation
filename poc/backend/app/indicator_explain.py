@@ -63,7 +63,7 @@ LIMIT_VI = {
     "0203": "671 bằng sáng chế và 487 bằng giải pháp hữu ích cấp cho người Việt Nam.",
     "0204": "Có số liệu giống cây trồng; giống vật nuôi, thuỷ sản cần thước đo riêng.",
     "0205": "Có văn bằng giống cây trồng; các loại giống khác cần thước đo riêng.",
-    "0206": "Tổng trong file Excel chưa phải số học viên sau đại học duy nhất đã xác nhận; cần đối chiếu dữ liệu NAFOSTED và các trường.",
+    "0206": "Số 2.029 là tổng của bảng kết quả, thiếu 269 thạc sĩ NAFOSTED; cộng đủ hai nguồn (cơ sở giáo dục đại học và NAFOSTED) là 2.298 người (587 tiến sĩ, 1.711 thạc sĩ) và có thể trùng người. Cần đối chiếu để có số học viên duy nhất.",
     "0207": "Tỷ lệ chuyển giao đã ghi nhận; phần tự sử dụng và độ trễ giữa các năm cần đo riêng.",
     "0208": "File Excel báo cáo riêng 120 triệu đồng của giải pháp hữu ích; chưa có giá trị chuyển giao giống cây trồng.",
     "0209": "108 hợp đồng chuyển giao vào, 10 trong nước, không có hợp đồng ra nước ngoài; chỉ gồm hợp đồng đã đăng ký, cấp phép.",
