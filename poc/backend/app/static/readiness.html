@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sẵn sàng dữ liệu – Dữ liệu Đổi mới sáng tạo</title>
+<title>Mức độ sẵn sàng dữ liệu – Dữ liệu Đổi mới sáng tạo</title>
 <link rel="stylesheet" href="/static/app.css">
 <script src="/static/common.js"></script>
 <script src="/static/illus.js"></script>
@@ -45,8 +45,6 @@
 </head>
 <body>
 <main>
-  <div class="sbars" id="sbars"></div>
-  <h2 class="section">Ma trận mức sẵn sàng</h2>
   <div class="ctl">
     <span><span class="lab">Sắp xếp</span><span id="sortWrap"></span></span>
     <span><span class="lab">Nhóm</span><span id="pWrap"></span></span>
@@ -57,6 +55,7 @@
     <aside class="card aside" id="aside" aria-live="polite"></aside>
   </div>
   <p class="small muted" id="src"></p>
+  <p class="small muted">Màu thể hiện mức độ sẵn sàng của dữ liệu để tính và sử dụng chỉ tiêu, không dùng để đánh giá hiệu quả chính sách. Bấm một ô để xem ghi chú; bấm đúp để mở trang chỉ tiêu.</p>
 </main>
 <script>
 renderHeader("/readiness");
@@ -79,7 +78,10 @@ function render() {
       <td class="tot">${r.total ?? "–"}<small class="muted">/${r.max}</small><span class="bar"><i style="width:${(r.total || 0) / r.max * 100}%"></i></span></td></tr>`;
   });
   $("hm").innerHTML = html + "</tbody>";
-  $("hm").querySelectorAll("button[data-r]").forEach((b) => b.onclick = () => { sel = [b.dataset.r, +b.dataset.j]; render(); });
+  $("hm").querySelectorAll("button[data-r]").forEach((b) => {
+    b.onclick = () => { sel = [b.dataset.r, +b.dataset.j]; render(); };
+    b.ondblclick = () => { location.href = "/indicator?code=" + encodeURIComponent(b.dataset.r); };  // bấm đúp: mở chỉ tiêu
+  });
   renderAside();
 }
 
@@ -88,7 +90,7 @@ function renderAside() {
   if (!sel) {
     const tot = data.rows.flatMap((r) => r.cells).filter((c) => c.score != null);
     const cnt = [0, 1, 2].map((s) => tot.filter((c) => c.score === s).length);
-    $("aside").innerHTML = `<h3>Bấm vào một ô để xem ghi chú</h3>
+    $("aside").innerHTML = `<h3>Bấm vào một ô để xem ghi chú và mở chỉ tiêu</h3>
       <p class="help">${data.rows.length} chỉ tiêu × ${dims.length} chiều = ${tot.length} ô đánh giá.</p>
       ${[2, 1, 0].map((s) => `<div class="lv"><i class="s${s}"></i>${LV[s]}<span class="muted" style="font-weight:500">${cnt[s]} ô (${fmt(cnt[s] / tot.length * 100, 1)}%)</span></div>`).join("")}
       <p class="help">Chiều yếu nhất: <b>${esc([...dims].sort((a, b) => a.adequate - b.adequate)[0].label)}</b> (${[...dims].sort((a, b) => a.adequate - b.adequate)[0].adequate}/${data.rows.length} chỉ tiêu đạt).</p>`;
@@ -101,19 +103,18 @@ function renderAside() {
     <p class="help">${esc(d.help || "")}</p>
     <div><div class="small muted" style="margin-bottom:4px">Cả 8 chiều · tổng ${r.total ?? "–"}/${r.max}</div>
       <div class="mini">${r.cells.map((x, j) => `<i class="${cls(x.score)}" title="${esc(dims[j].label + ": " + (x.level_vi || "–"))}"></i>`).join("")}</div></div>
-    ${r.limitation ? `<div><div class="small muted" style="margin-bottom:4px">Hạn chế ghi trong báo cáo <span class="tag" style="height:18px">EN</span></div><p class="lim" lang="en">${esc(r.limitation)}</p></div>` : ""}
-    <button class="btn sm" id="clr">${ic("x")}Bỏ chọn</button>`;
+    ${r.limitation ? `<div><div class="small muted" style="margin-bottom:4px">Hạn chế ghi trong báo cáo${r.limitation_vi ? "" : ' <span class="tag" style="height:18px">EN</span>'}</div><p class="lim" ${r.limitation_vi ? "" : 'lang="en"'}>${esc(r.limitation)}</p></div>` : ""}
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm primary" href="/indicator?code=${encodeURIComponent(r.code)}">Mở trang chỉ tiêu ›</a><button class="btn sm" id="clr">${ic("x")}Bỏ chọn</button></div>`;
   $("clr").onclick = () => { sel = null; render(); };
 }
 
 $("sortWrap").innerHTML = segHtml("srt", [["group", "Theo nhóm"], ["score", "Theo tổng điểm"]], sort, "Sắp xếp");
 onSeg("srt", (v) => { sort = v; render(); });
-$("pWrap").innerHTML = segHtml("pl", [["", "Tất cả"], ["input", "Đầu vào"], ["output", "Đầu ra"], ["efficiency", "Hiệu quả"], ["impact", "Tác động"]], "", "Lọc theo nhóm");
+$("pWrap").innerHTML = segHtml("pl", [["", "Tất cả"], ["input", "Đầu vào"], ["output", "Kết quả"], ["efficiency", "Hiệu quả"], ["impact", "Tác động"]], "", "Lọc theo nhóm");
 onSeg("pl", (v) => { pillar = v; render(); });
 $("lvl").innerHTML = [2, 1, 0].map((s) => `<span><i class="s${s}"></i>${LV[s]}</span>`).join("");
 api("/api/readiness").then((d) => {
   data = d;
-  $("sbars").innerHTML = statusBarsHtml(d.status_summary);
   $("src").textContent = "Nguồn: " + d.source + ".";
   render();
 }).catch((e) => toast("Không tải được dữ liệu: " + e.message, { type: "err" }));

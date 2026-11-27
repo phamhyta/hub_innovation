@@ -9,167 +9,189 @@
 <script src="/static/illus.js"></script>
 <script src="/static/charts.js"></script>
 <style>
-  .hero2 { display: grid; grid-template-columns: 1.2fr 1fr; align-items: center; gap: 24px; text-align: left; padding-top: 4px; }
-  .hero2 h1 { font-size: clamp(32px, 4.2vw, 50px); }
-  .hero-art { display: flex; justify-content: center; }
-  .act { gap: 6px; }
-  .act .who svg { display: block; }
-  @media (max-width: 900px) { .hero2 { grid-template-columns: 1fr; text-align: center; } .hero-art { order: -1; } .hero-art svg { width: 240px; } }
-
+  .hero3 { padding: 4px 0 2px; }
+  .hero3 h1 { font-size: clamp(26px, 3vw, 36px); margin: 0; letter-spacing: -.02em; line-height: 1.25; }
+  .hero3 p { margin: 6px 0 0; font-size: 16px; color: var(--text-2); }
   .sec-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-  .sec-head .small { color: var(--text-3); }
+  .sec-head a { font-size: 14px; font-weight: 600; }
 
-  /* thẻ KPI */
-  .kgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
-  .kcard { display: flex; flex-direction: column; gap: 6px; min-height: 150px; }
-  .kcard .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-  .kcard .t { font-size: 13px; font-weight: 600; color: var(--text-2); line-height: 1.35; }
-  .kcard .val { font-size: 23px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-  .kcard .ctx { font-size: 12.5px; color: var(--text-3); }
-  .kcard .msg { font-size: 13px; color: var(--text-2); margin-top: auto; padding-top: 6px; }
-  .kcard .foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; margin-top: auto; }
-  .kcard .foot .code { font-size: 11px; }
-  #iooiLegend { gap: 6px 10px; margin-top: 10px; }
+  /* thanh "Tổng quan quốc gia | Năm | Dữ liệu demo" */
+  .ovbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 18px 0 14px; padding: 10px 16px;
+           background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); }
+  .ovbar .t { font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--text-2); }
+  .ovbar .sep { width: 1px; height: 22px; background: var(--border); }
+  .ovbar label { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-2); }
+  .ovbar select { height: 34px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); font-weight: 600; }
+  .ovbar .upd { margin-left: auto; font-size: 13px; color: var(--text-3); }
 
+  /* 6 thẻ chính */
+  .hgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 1000px) { .hgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .hgrid { grid-template-columns: 1fr; } }
+  .hc { display: flex; flex-direction: column; gap: 4px; min-height: 178px; color: var(--text); padding: 18px 20px; }
+  .hc:hover { text-decoration: none; }
+  .hc .t { font-size: 15px; font-weight: 600; color: var(--text-2); line-height: 1.35; }
+  .hc .v { font-size: 38px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; margin-top: 6px; }
+  .hc .v small { font-size: 16px; font-weight: 600; color: var(--text-3); margin-left: 4px; letter-spacing: 0; }
+  .hc .v.na { font-size: 18px; color: var(--text-3); font-weight: 600; }
+  .hc .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; color: var(--text-3); }
+  .hc .foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; margin-top: auto; padding-top: 8px; }
+  .hc .go { font-size: 14px; font-weight: 600; color: var(--primary); }
+  .hc .code { font-size: 11px; }
+  .hc .tg { font-size: 12.5px; color: var(--text-2); }
 
-  /* khung I-O-O-I */
-  .iooi { display: grid; grid-template-columns: 1fr 22px 1fr 22px 1fr 22px 1.6fr; align-items: stretch; }
-  .iooi .arrow { display: flex; align-items: center; justify-content: center; color: var(--text-3); }
-  .blk { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
-  .blk h3 { margin: 0; font-size: 16px; display: flex; justify-content: space-between; align-items: baseline; }
-  .blk h3 span { font: 600 12px var(--mono); color: var(--text-3); }
-  .blk p { margin: 0; font-size: 12.5px; color: var(--text-3); min-height: 34px; }
-  .tiles { display: flex; flex-wrap: wrap; gap: 5px; }
-  .ctile { height: 28px; min-width: 50px; justify-content: center; font: 600 11.5px var(--mono); border-radius: 6px; text-decoration: none; }
-  .ctile:hover { text-decoration: none; filter: brightness(.96); outline: 2px solid var(--primary-soft); }
-  @media (max-width: 1100px) { .iooi { grid-template-columns: 1fr 1fr; gap: 12px; } .iooi .arrow { display: none; } }
-  @media (max-width: 600px) { .iooi { grid-template-columns: 1fr; } }
+  /* điểm nhấn phân tích */
+  .hl3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 900px) { .hl3 { grid-template-columns: 1fr; } }
+  .hl { display: flex; flex-direction: column; gap: 8px; color: var(--text); border-left: 4px solid var(--primary); }
+  .hl:hover { text-decoration: none; }
+  .hl h3 { margin: 0; font-size: 16px; }
+  .hl p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--text-2); }
+  .hl .go { margin-top: auto; font-size: 14px; font-weight: 600; color: var(--primary); }
 
-  /* phát hiện chính */
-  .finds { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .find h3 { margin: 0 0 6px; font-size: 15px; }
-  .find p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--text-2); }
-  @media (max-width: 900px) { .finds { grid-template-columns: 1fr; } }
+  /* khung 4 nhóm */
+  .fw { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; position: relative; }
+  @media (max-width: 900px) { .fw { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .fw .grp::after { display: none; } }
+  .fw .grp { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border-radius: var(--r-md); background: var(--surface);
+             border: 1px solid var(--border); color: var(--text); min-height: 150px; }
+  .fw .grp { cursor: pointer; }
+  .fw .grp:hover { border-color: var(--primary); box-shadow: var(--shadow-md); }
+  .fw .ds a { color: var(--text-2); text-decoration: underline dotted; text-underline-offset: 3px; }
+  .fw .ds a:hover { color: var(--primary); }
+  .fw .grp::after { content: "→"; position: absolute; right: -22px; top: 50%; transform: translateY(-50%); color: var(--text-3); font-size: 18px; }
+  .fw .grp:last-child::after { display: none; }
+  .fw .no { font: 600 12px var(--mono); color: var(--primary); }
+  .fw .nm { font-size: 17px; font-weight: 700; letter-spacing: .02em; }
+  .fw .cnt { font-size: 14px; font-weight: 600; color: var(--text-2); }
+  .fw .ds { font-size: 13.5px; color: var(--text-3); line-height: 1.45; }
+  .fw .go { margin-top: auto; font-size: 13.5px; font-weight: 600; color: var(--primary); }
+  .mech { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 14px; font-size: 14px; color: var(--text-2); }
+  .mech b { font-weight: 600; color: var(--text); }
+  .mech .pill { padding: 4px 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); }
+  .fwnote { font-size: 12.5px; color: var(--text-3); margin: 8px 0 0; }
 
-  details.fold { margin-top: 14px; }
-  details.fold > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); font-weight: 600; box-shadow: var(--shadow-sm); }
-  details.fold > summary::-webkit-details-marker { display: none; }
-  details.fold > summary .chev { transition: transform .2s; color: var(--text-3); }
-  details.fold[open] > summary .chev { transform: rotate(90deg); }
-  details.fold[open] > summary { border-radius: var(--r-lg) var(--r-lg) 0 0; }
-  details.fold > .table-wrap { border-radius: 0 0 var(--r-lg) var(--r-lg); border-top: 0; }
-  .rank-card { padding: 16px 18px 10px; }
-  .rank-card .lbl { display: flex; justify-content: space-between; align-items: baseline; }
+  /* nguồn lực & kết quả / sẵn sàng dữ liệu */
+  .two { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 1000px) { .two { grid-template-columns: 1fr; } }
+  .two > section > h2 { margin-top: 0; }
+  .rl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+  @media (max-width: 560px) { .rl { grid-template-columns: 1fr; } }
+  .rl a { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); color: var(--text); }
+  .rl a:hover { text-decoration: none; background: var(--surface-2); }
+  .rl .n { font-size: 14px; color: var(--text-2); }
+  .rl .n .code { font-size: 10.5px; margin-left: 4px; }
+  .rl .x { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .rl .x small { display: block; font-weight: 500; font-size: 12px; color: var(--text-3); }
+  .rd { display: grid; gap: 9px; }
+  .rd a { display: grid; grid-template-columns: 150px minmax(0, 1fr) 56px; gap: 10px; align-items: center; color: var(--text); font-size: 14px; }
+  .rd a:hover { text-decoration: none; color: var(--primary); }
+  .rd .t { height: 10px; border-radius: 5px; background: var(--surface-2); overflow: hidden; }
+  .rd .t i { display: block; height: 100%; background: var(--ord-3); border-radius: 5px; }
+  .rd b { text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; color: var(--text-2); }
+  .rd .note { font-size: 12.5px; color: var(--text-3); margin: 4px 0 0; }
 </style>
 </head>
 <body>
 <main>
-  <section class="hero hero2">
-    <div class="hero-txt">
-      <span class="eyebrow" id="eyebrow"><b>…</b>Đang tải…</span>
-      <h1>Dữ liệu <span class="grad-text">Đổi mới sáng tạo</span></h1>
-      <p>Thu thập, kiểm định và công bố 46 chỉ tiêu theo QĐ 2244/QĐ-TTg</p>
-    </div>
-    <div class="hero-art" id="heroArt" aria-hidden="true"></div>
+  <section class="hero3">
+    <h1>Tổng quan đóng góp của KH, CN, ĐMST và CĐS</h1>
+    <p>Theo dõi kết quả phát triển, tiến độ mục tiêu và các chỉ tiêu theo Quyết định 2244/QĐ-TTg</p>
   </section>
 
-  <nav class="actions" aria-label="Lối vào nhanh">
-    <a class="act glass" href="/upload"><span class="who" data-role="agency"></span><b>Nộp số liệu</b><span class="cnt">Đơn vị báo cáo</span></a>
-    <a class="act glass" href="/review"><span class="who" data-role="reviewer"></span><b>Phê duyệt</b><span class="cnt" id="actPending">…</span></a>
-    <a class="act glass" href="/report"><span class="who" data-role="leader"></span><b>Báo cáo</b><span class="cnt">Cơ quan quản lý</span></a>
-    <a class="act glass" href="/cases"><span class="who" data-role="expert"></span><b>Đánh giá</b><span class="cnt" id="actCases">Chuyên gia</span></a>
-  </nav>
-
-  <div class="sec-head"><h2 class="section">Chỉ số chính</h2><span class="small" id="kSrc"></span></div>
-  <div class="kgrid" id="kpis" aria-live="polite">
-    <div class="card"><div class="skel" style="height:110px"></div></div><div class="card"><div class="skel" style="height:110px"></div></div>
-    <div class="card"><div class="skel" style="height:110px"></div></div><div class="card"><div class="skel" style="height:110px"></div></div>
+  <div class="ovbar">
+    <span class="t">TỔNG QUAN QUỐC GIA</span><span class="sep"></span>
+    <label for="year">Năm <select id="year" aria-label="Chọn năm"></select></label><span class="sep"></span>
+    <span class="dq dq-sim" title="Năm thiếu số liệu được bổ sung số giả lập để trình diễn; mỗi số minh hoạ đều có nhãn riêng">Dữ liệu demo</span>
+    <span class="upd" id="upd"></span>
   </div>
 
-  <div class="sec-head"><h2 class="section">Tình trạng dữ liệu 46 chỉ tiêu</h2><span class="small" id="withValue"></span></div>
-  <div class="sbars" id="sbars"></div>
+  <div class="hgrid" id="heads" aria-live="polite">
+    <div class="card"><div class="skel" style="height:150px"></div></div><div class="card"><div class="skel" style="height:150px"></div></div><div class="card"><div class="skel" style="height:150px"></div></div>
+  </div>
 
-  <div class="sec-head"><h2 class="section">Khung chuỗi kết quả</h2><a href="/registry" class="small">Danh mục chỉ tiêu →</a></div>
-  <div class="iooi" id="iooi"></div>
-  <div class="legend" id="iooiLegend"></div>
+  <div class="sec-head"><h2 class="section">Điểm nhấn phân tích</h2><a href="/analysis">Phân tích chuyên đề ›</a></div>
+  <div class="hl3" id="hls"></div>
 
-  <div class="sec-head"><h2 class="section">Phát hiện chính</h2><span class="small" id="findSrc"></span></div>
-  <div class="finds" id="finds"></div>
+  <div class="sec-head"><h2 class="section">Khung đánh giá: từ nguồn lực đến kết quả phát triển</h2><a href="/s2244">Toàn bộ 46 chỉ tiêu ›</a></div>
+  <div class="fw" id="fw"></div>
+  <div class="mech" id="mech"></div>
+  <p class="fwnote">Mũi tên thể hiện logic phân tích, không biểu thị dòng dữ liệu, tỷ lệ chuyển đổi hay quan hệ nhân quả đã được chứng minh.</p>
 
-  <h2 class="section">Xếp hạng quốc tế</h2>
-  <div class="grid3" id="ranks"></div>
-
-  <details class="fold"><summary><span>Ma trận chỉ tiêu × năm</span><span class="chev" id="chev1"></span></summary>
-    <div class="table-wrap"><table class="matrix" id="matrix"></table></div></details>
-  <details class="fold"><summary><span>Tiến độ theo cơ quan chủ trì</span><span class="chev" id="chev2"></span></summary>
-    <div class="table-wrap"><table>
-      <thead><tr><th>Cơ quan</th><th class="num">Giao</th><th class="num">Có số liệu</th><th class="num">Chờ duyệt</th><th style="width:30%">Tiến độ</th></tr></thead>
-      <tbody id="agencies"></tbody></table></div></details>
+  <div class="two">
+    <section>
+      <div class="sec-head"><h2 class="section">Chỉ tiêu nguồn lực và kết quả</h2><span><a href="/s2244?group=input">Đầu vào ›</a> &nbsp; <a href="/s2244?group=output">Kết quả ›</a></span></div>
+      <div class="card"><div class="rl" id="res"></div></div>
+    </section>
+    <section>
+      <div class="sec-head"><h2 class="section">Mức độ sẵn sàng dữ liệu</h2><a href="/readiness">Xem chi tiết chất lượng dữ liệu ›</a></div>
+      <div class="card"><div class="rd" id="rd"></div></div>
+      <div class="sbars" id="sbars" style="margin-top:12px"></div>
+    </section>
+  </div>
 </main>
 <script>
 renderHeader("/");
-document.querySelectorAll(".who").forEach((t) => t.innerHTML = ILLUS.person(t.dataset.role, { w: 72 }));
-$("heroArt").innerHTML = ILLUS.hub({ w: 360 });
-["chev1", "chev2"].forEach((id) => $(id).innerHTML = ic("arrow"));
 const day = (t) => t ? new Date(t + (String(t).endsWith("Z") ? "" : "Z")).toLocaleDateString("vi-VN") : "";
+const FW_NO = { input: "01", output: "02", efficiency: "03", impact: "04" };
+let H = null;
 
-function renderHome(h) {
-  $("eyebrow").innerHTML = `<b>${esc(h.period || "–")}</b>${h.updated_at ? "Cập nhật " + day(h.updated_at) : "Chưa nhập số liệu của Cục"}`;
-  $("kSrc").textContent = h.release_file ? `Nguồn: số liệu tổng hợp của Cục (${h.release_file})` : "";
+function unitText(u) { return u === "%" ? "%" : u || ""; }
 
-  $("kpis").innerHTML = h.kpi_cards.map((c, i) => `
-    <a class="card kcard hcard" href="${c.indicator_code ? "/indicator?code=" + encodeURIComponent(c.indicator_code) : "#"}" title="${esc(c.indicator_code ? c.indicator_code + " – " + (c.indicator_name || "") : c.title)}">
-      <div class="top"><span class="t">${esc(c.title)}</span>${dataStatus(c.data_status)}</div>
-      <div class="val">${esc(c.value_display)}</div>
-      ${c.context ? `<div class="ctx">${esc(c.context)}</div>` : ""}
-      ${c.message ? `<div class="msg">${esc(c.message)}</div>` : ""}
-      <div class="foot"><span class="code">${esc(c.indicator_code || "")}</span><span id="ks${i}" title="Chuỗi giá trị tiêu biểu của chỉ tiêu ${esc(c.indicator_code || "")}"></span></div>
-    </a>`).join("") || emptyState("Chưa nhập số liệu của Cục", "inbox");
-  h.kpi_cards.forEach((c, i) => c.spark.length && sparkline($("ks" + i), c.spark));
-
-  $("withValue").textContent = `${h.counts.with_value}/${h.counts.indicators} chỉ tiêu có giá trị số`;
-  $("sbars").innerHTML = statusBarsHtml(h.status_summary);
-
-  const arrow = `<div class="arrow" aria-hidden="true">${ic("arrow")}</div>`;
-  $("iooi").innerHTML = h.iooi.map((b) => `
-    <section class="card blk"><h3>${esc(b.label)}<span>${b.indicators.length}</span></h3><p>${esc(b.description)}</p>
-      <div class="tiles">${b.indicators.map((x) => {
-        const tone = (DQ[x.data_status] || [0, "none"])[1];
-        return `<a class="dq dq-${tone} ctile" href="/indicator?code=${encodeURIComponent(x.code)}" title="${esc(x.code + " – " + x.name + (DQ[x.data_status] ? " · " + DQ[x.data_status][0] : ""))}">${esc(x.code)}</a>`;
-      }).join("")}</div></section>`).join(arrow);
-  const used = [...new Set(h.iooi.flatMap((b) => b.indicators.map((x) => x.data_status)).filter((s) => DQ[s]))];
-  $("iooiLegend").innerHTML = Object.keys(DQ).filter((s) => used.includes(s)).map((s) => dataStatus(s)).join("");
-
-  $("finds").innerHTML = h.findings.map((f) => `<section class="card find"><h3>${esc(f.title)}</h3><p>${esc(f.text)}</p></section>`).join("")
-    || '<div class="muted">Chưa có nội dung.</div>';
-  $("findSrc").textContent = h.findings_source || "";
-}
-
-function renderDashboard(d, cases) {
-  $("actPending").textContent = `${d.kpis.pending_points.toLocaleString("vi-VN")} số liệu chờ`;
-  $("actCases").textContent = cases.length ? `${cases.length} chương trình` : "Chuyên gia";
-  $("ranks").innerHTML = Object.entries(d.rankings).map(([name, r]) => {
-    const last = r.series[r.series.length - 1];
-    return `<a class="hcard rank-card" href="/indicator?code=${r.code}"><div class="lbl"><b>${esc(name)}</b><span class="big" style="font-size:22px">${last ? (r.invert ? "#" : "") + fmt(last.value, 3) : "–"}</span></div><div class="small muted">${esc(r.label)}${last ? " · " + esc(last.period) : ""}</div><div id="rk-${name}"></div></a>`;
+function renderHeads(year) {
+  $("heads").innerHTML = H.headline.map((c, i) => {
+    const p = c.points.find((x) => x.year === year);
+    const val = p ? `${fmt(p.value, 2)}<small>${esc(unitText(c.unit))}</small>` : "";
+    const badge = p ? (p.simulated ? simBadge() : dataStatus(p.data_status === "simulated" ? null : c.data_status)) : dataStatus(c.data_status);
+    const tgt = c.target ? `<span class="tg">Mục tiêu ${fmt(c.target.value)}${esc(unitText(c.unit))} năm ${c.target.year}</span>` : "";
+    return `<a class="card hc hcard" href="${esc(c.link)}" title="${esc(c.code + " – " + c.name)}">
+      <span class="t">${esc(c.title)}</span>
+      <span class="v ${p ? "" : "na"}">${p ? val : c.code === "0302" ? "Chưa có kết quả" : "Chưa có số liệu năm " + esc(year)}</span>
+      <span class="meta">${p ? `Năm ${esc(year)}` : ""} ${badge} ${tgt}</span>
+      <span class="foot"><span><span class="go">${esc(c.link_label)} ›</span><br><span class="code">${esc(c.code)}</span></span><span id="hs${i}" aria-hidden="true"></span></span>
+    </a>`;
   }).join("");
-  Object.entries(d.rankings).forEach(([name, r]) => lineChart($("rk-" + name), {
-    series: [{ name: r.label, points: r.series.map((p) => ({ x: p.period, y: p.value, unit: r.unit })) }], invert: r.invert, height: 150, unit: r.unit }));
-
-  const years = d.matrix.years, PL = { input: "Đầu vào", output: "Đầu ra", efficiency: "Hiệu quả", impact: "Tác động" };
-  let last = null, rows = "";
-  for (const r of d.matrix.rows) {
-    if (r.pillar !== last) { rows += `<tr class="pillar"><td colspan="${years.length + 1}">${esc(PL[r.pillar] || "")}</td></tr>`; last = r.pillar; }
-    rows += `<tr><td class="name"><a href="/indicator?code=${encodeURIComponent(r.code)}"><span class="code">${esc(r.code)}</span></a> <span class="small">${esc(r.name.slice(0, 64))}${r.name.length > 64 ? "…" : ""}</span></td>` +
-      years.map((y) => { const c = r.cells[y]; return !c ? '<td class="muted">·</td>' : c.pending ? `<td class="pend" title="Có số liệu chờ duyệt">${ic("clock")}</td>` : `<td class="has" title="${esc(r.breakdown || "")}: ${c.value == null ? "" : fmt(c.value)} ${esc(r.unit || "")}">${c.value == null ? "–" : fmt(c.value, 2)}</td>`; }).join("") + "</tr>";
-  }
-  $("matrix").innerHTML = `<thead><tr><th>Chỉ tiêu</th>${years.map((y) => `<th>${y}</th>`).join("")}</tr></thead><tbody>${rows}</tbody>`;
-  $("agencies").innerHTML = d.agencies.map((a) => `<tr><td>${esc(a.agency)}</td><td class="num">${a.assigned}</td><td class="num">${a.published}</td><td class="num">${a.pending}</td>
-    <td><div class="bar"><span class="b1" style="width:${a.published / a.assigned * 100}%"></span></div></td></tr>`).join("");
+  H.headline.forEach((c, i) => {
+    const pts = c.points.filter((x) => x.year <= year);
+    if (pts.length > 1) sparkline($("hs" + i), pts.map((x) => ({ x: x.year, y: x.value })), { dashed: pts.some((x) => x.simulated) });
+  });
 }
 
-api("/api/home").then(renderHome).catch((e) => toast("Không tải được dữ liệu: " + e.message, { type: "err" }));
-Promise.all([api("/api/dashboard"), can("analyst") ? api("/api/cases").catch(() => []) : []]).then(([d, c]) => renderDashboard(d, c))
-  .catch((e) => toast("Không tải được dữ liệu: " + e.message, { type: "err" }));
+function render(h) {
+  H = h;
+  $("upd").textContent = h.updated_at ? `Số liệu của Cục, cập nhật ${day(h.updated_at)}` : "";
+  const years = [...h.headline_years].reverse();
+  $("year").innerHTML = years.map((y) => `<option>${esc(y)}</option>`).join("");
+  const saved = new URLSearchParams(location.search).get("year");
+  if (saved && years.includes(saved)) $("year").value = saved;
+  $("year").onchange = () => { history.replaceState(null, "", `?year=${$("year").value}`); renderHeads($("year").value); };
+  if (years.length) renderHeads($("year").value); else $("heads").innerHTML = emptyState("Chưa nhập số liệu của Cục", "inbox");
+
+  $("hls").innerHTML = h.highlights.map((x) => `<a class="card hl" href="/analysis?tab=${esc(x.key)}">
+      <h3>${esc(x.title)}</h3><p>${esc(x.text)}</p><span class="go">Mở chuyên đề ›</span></a>`).join("");
+
+  // cả ô mở danh mục đã lọc theo nhóm; từ khoá trong ô mở chỉ tiêu tiêu biểu (vd. "Năng suất" → 0303)
+  $("fw").innerHTML = h.iooi.map((g) => `<div class="grp" data-href="/s2244?group=${esc(g.pillar)}">
+      <span class="no">${FW_NO[g.pillar] || ""}</span><span class="nm">${esc(g.label.toUpperCase())}</span>
+      <span class="cnt">${g.count} chỉ tiêu</span>
+      <span class="ds">${(g.keywords || []).length ? g.keywords.map((k) => `<a href="/indicator?code=${encodeURIComponent(k.code)}" title="Mở chỉ tiêu ${esc(k.code)}">${esc(k.label)}</a>`).join(", ") : esc(g.description)}</span>
+      <a class="go" href="/s2244?group=${esc(g.pillar)}">Xem nhóm ›</a></div>`).join("");
+  $("fw").querySelectorAll(".grp").forEach((el) => el.onclick = (e) => { if (!e.target.closest("a")) location.href = el.dataset.href; });
+  $("mech").innerHTML = `<b>Cơ chế chuyển hoá:</b> ` + h.mechanism.map((m) => `<span class="pill">${esc(m)}</span>`).join(" → ");
+
+  $("res").innerHTML = h.resource_cards.map((c) => `<a href="${c.indicator_code ? "/indicator?code=" + encodeURIComponent(c.indicator_code) : "#"}" title="${esc(c.message || "")}">
+      <span class="n">${esc(c.title)}<span class="code">${esc(c.indicator_code || "")}</span></span>
+      <span class="x">${esc(c.value_display)}${c.context ? `<small>${esc(c.context)}</small>` : ""}</span></a>`).join("") || '<div class="muted">Chưa có số liệu.</div>';
+
+  $("sbars").innerHTML = statusBarsHtml((h.status_summary || []).slice(0, 1));
+}
+
+api("/api/readiness").then((r) => {
+  const n = r.rows.length;
+  $("rd").innerHTML = r.dimensions.map((d) => `<a href="/readiness" title="${esc(d.help || "")}"><span>${esc(d.label)}</span>
+      <span class="t" role="img" aria-label="${d.adequate}/${n} chỉ tiêu đạt"><i style="width:${d.adequate / n * 100}%"></i></span><b>${d.adequate}/${n}</b></a>`).join("")
+    + `<p class="note">Số chỉ tiêu đạt ở từng chiều chất lượng dữ liệu. Không phản ánh hiệu quả chính sách.</p>`;
+}).catch(() => { $("rd").closest(".card").hidden = true; });
+api("/api/home").then(render).catch((e) => toast("Không tải được dữ liệu: " + e.message, { type: "err" }));
 </script>
 </body>
 </html>

@@ -37,51 +37,140 @@
   .cedit svg.i { width: 15px; height: 15px; }
   td:hover > .cedit, .cedit:focus-visible { display: inline; }
   @media (hover: none) { .cedit { display: inline; } }
+  .stats.one { grid-template-columns: repeat(auto-fill, minmax(260px, max-content)); }
+  .tbl-head .grow { flex: 1; } .tbl-head { gap: 10px; align-items: center; }
+  details.refs { margin-top: 16px; }
+  /* mẫu trang chi tiết thống nhất (góp ý demo, mục 3) */
+  .ihead h1 { margin: 2px 0 6px; font-size: clamp(22px, 2.4vw, 28px); line-height: 1.3; letter-spacing: -.01em; }
+  .ihead .code { font-size: 13px; }
+  .top2 { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+  @media (max-width: 900px) { .top2 { grid-template-columns: 1fr; } }
+  .vcard { display: flex; flex-direction: column; gap: 10px; }
+  .vcard .big { font-size: 46px; font-weight: 700; letter-spacing: -.02em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .vcard .big small { font-size: 18px; color: var(--text-3); font-weight: 600; margin-left: 6px; letter-spacing: 0; }
+  .vcard label { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-2); }
+  .vcard select { height: 34px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); font-weight: 600; }
+  .vcard .cmp { font-size: 14px; color: var(--text-2); }
+  .vcard .cmp b { font-size: 16px; }
+  .ychart .hd { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+  .ychart h3 { margin: 0; font-size: 16px; }
+  .ychart .nt { font-size: 12.5px; color: var(--text-3); margin: 6px 0 0; }
+  .ex3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+  @media (max-width: 900px) { .ex3 { grid-template-columns: 1fr; } }
+  .ex3 h3 { margin: 0 0 8px; font-size: 15.5px; }
+  .ex3 p { margin: 0 0 8px; font-size: 15px; line-height: 1.6; color: var(--text-2); }
+  .ex3 .rel { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; color: var(--text-3); margin-top: 6px; }
+  .tgt { margin-top: 16px; scroll-margin-top: 80px; }
+  .tgt .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 10px 0 14px; }
+  @media (max-width: 700px) { .tgt .tiles { grid-template-columns: 1fr; } }
+  .tgt .tiles > div { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; }
+  .tgt .tiles .l { font-size: 13px; color: var(--text-3); }
+  .tgt .tiles .v { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tgt .tiles .v small { font-size: 14px; color: var(--text-3); font-weight: 600; margin-left: 3px; }
+  .tgt .src { font-size: 13px; color: var(--text-3); display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; } details.refs > summary { cursor: pointer; font-weight: 600; font-size: 14px; color: var(--text-2); }
 </style>
 </head>
 <body>
 <main>
-  <div class="small muted"><a href="/registry">Bộ chỉ tiêu</a> › Chi tiết</div>
-  <div id="head"></div>
+  <div><a id="back" class="backlink" href="/s2244">← Quay lại</a></div>
+  <div class="ihead" id="head"></div>
+
+  <div class="top2">
+    <section class="card vcard" id="vcard"><div class="skel" style="height:140px"></div></section>
+    <section class="card ychart"><div class="hd"><h3 id="yTitle">Diễn biến theo năm</h3><a href="#bang-so-lieu" id="toTable" class="small">Xem bảng dữ liệu ›</a></div>
+      <div id="yChart"></div><p class="nt" id="yNote"></p></section>
+  </div>
+
+  <div class="ex3" id="ex3"></div>
+  <section class="card tgt" id="muc-tieu" hidden></section>
   <div class="info2" id="info"></div>
 
   <section class="card" style="margin-top:14px" id="tsCard">
-    <div class="ts-head"><h3>Diễn biến theo kỳ</h3><div class="chart-ctl" id="tsCtl"></div></div>
+    <div class="ts-head"><h3>Theo quý, tháng <span class="small muted" style="font-weight:500">(chỉ hiển thị khi có chuỗi; số giả lập ghi rõ là minh hoạ)</span></h3><div class="chart-ctl" id="tsCtl"></div></div>
     <div class="tsk" id="tsKpi"></div>
     <div id="tsChart"></div>
     <p class="small muted" id="tsNote"></p>
     <details class="small" id="tsYoyWrap"><summary style="cursor:pointer">So với cùng kỳ năm trước</summary><div class="table-wrap" style="margin-top:8px"><table id="tsYoy"></table></div></details>
   </section>
 
-  <section class="card" style="margin-top:14px">
-    <h3 class="h" style="margin-bottom:10px">Chuỗi theo phân tổ và nguồn</h3>
-    <div class="chart-ctl">
-      <div class="seg" role="tablist" aria-label="Kỳ số liệu" id="ptype">
-        <button type="button" data-t="Y" class="on">Năm</button><button type="button" data-t="Q">Quý</button><button type="button" data-t="M">Tháng</button>
-      </div>
-      <label class="small muted">Chuỗi chính <select id="s1" class="field"></select></label>
-      <label class="small muted">So sánh với <select id="s2" class="field"><option value="">— không —</option></select></label>
-      <label class="small muted">Địa bàn <select id="geo" class="field"></select></label>
-    </div>
-    <div id="chart"></div>
-    <p class="small muted" id="chartNote"></p>
-  </section>
-
-  <div class="tbl-head"><h2 class="section">Bảng số liệu</h2><button class="btn sm" id="csv"></button></div>
+<div class="tbl-head" id="bang-so-lieu"><h2 class="section">Bảng số liệu</h2><span class="grow"></span><select id="geo" class="field" aria-label="Địa bàn" hidden></select><button class="btn sm" id="csv"></button></div>
   <div class="table-wrap"><table id="table"></table></div>
-  <div id="qwrap"></div>
   <div id="refwrap"></div>
   <p class="small muted" id="legendNote"></p>
 </main>
 <script>
-renderHeader("/registry", { header: false });
-$("legendNote").innerHTML = `<span class="warn-text">${ic("clock")}</span> chờ duyệt (chưa dùng cho tổng quan/báo cáo) · ${ic("file")} minh chứng nguồn · ${simBadge()} số giả lập, không phải số liệu thật`;
+renderHeader((new URLSearchParams(location.search).get("code") || "").startsWith("137-") ? "/s137" : "/s2244", { header: false });
+$("legendNote").innerHTML = `<span class="warn-text">${ic("clock")}</span> chờ duyệt · ${ic("file")} minh chứng · ${simBadge()} số giả lập`;
 $("csv").innerHTML = ic("download") + "Tải CSV";
 const val = (p) => p.value == null ? esc(p.value_text || "–") : fmt(p.value);
 const code = new URLSearchParams(location.search).get("code") || "0428";
 const FREQ = { Y: "năm", Q: "quý", M: "tháng" };
 const READY_TONE = { 2: "ok", 1: "warn", 0: "prov" };
-let data = null, ind = null, ptype = "Y";
+let data = null, ind = null, yts = null, annual = [], scrolledToTarget = false;
+const ux = (u) => u === "%" ? "%" : u ? " " + u : "";
+const isPct = (u) => /^%/.test(u || "");
+
+// "← Quay lại": trở về đúng trang trước (giữ bộ lọc, năm đã chọn); mở trực tiếp → danh mục 2244
+$("back").addEventListener("click", (e) => {
+  // về đúng URL trang trước (kèm bộ lọc); không dùng history.back() vì neo #… trong trang cũng là một bước lịch sử
+  if (document.referrer && new URL(document.referrer).origin === location.origin) { e.preventDefault(); location.href = document.referrer; }
+});
+
+// giá trị lớn + chọn năm + so với năm trước; biểu đồ đường theo năm
+function renderValue(sel) {
+  const unit = yts.unit || ind.unit || "", h = data.headline;
+  if (!annual.length) {
+    const txt = !h || h.latest.value == null;  // giá trị dạng chữ ("Chưa tính được"…): cỡ chữ nhỏ hơn
+    $("vcard").innerHTML = `<div class="big" ${txt ? 'style="font-size:26px;line-height:1.25"' : ""}>${h ? val(h.latest) : "Chưa có số liệu"}<small>${esc(h && !txt ? h.unit || "" : "")}</small></div>
+      <div class="cmp">${h ? `${esc(h.breakdown || "")} · ${esc(h.latest.period)} ${dataStatus(h.latest.data_status)}` : "Chưa có số liệu đã công bố"}</div>`;
+    $("yChart").innerHTML = '<div class="muted small">Chưa có chuỗi số liệu theo năm.</div>';
+    $("yTitle").textContent = "Diễn biến theo năm"; $("yNote").textContent = "";
+    return;
+  }
+  const years = annual.map((p) => p.period);
+  sel = sel && years.includes(sel) ? sel : years[years.length - 1];
+  const k = years.indexOf(sel), p = annual[k], prev = annual[k - 1];
+  let cmp = "Năm trước: chưa có số liệu";
+  if (prev) {
+    const dlt = p.value - prev.value;
+    cmp = isPct(unit) ? `So với năm trước: <b>${dlt >= 0 ? "+" : ""}${fmt(dlt, 2)}</b> điểm %` : `So với năm trước: ${pctTag(prev.value ? dlt / Math.abs(prev.value) * 100 : null, prev.period)}`;
+  }
+  $("vcard").innerHTML = `<div class="small muted">${esc(yts.breakdown || "Tổng số")}</div>
+    <div class="big">${fmt(p.value, 3)}<small>${esc(unit)}</small></div>
+    <label>Năm <select id="ysel" aria-label="Chọn năm">${[...years].reverse().map((yr) => `<option ${yr === sel ? "selected" : ""}>${esc(yr)}</option>`).join("")}</select></label>
+    <div class="cmp">${cmp}</div>
+    <div>${p.simulated ? simBadge() : dataStatus(p.data_status)}</div>`;
+  $("ysel").onchange = () => renderValue($("ysel").value);
+  $("yTitle").textContent = years.length > 1 ? `Diễn biến theo năm (${years[0]}–${years[years.length - 1]})` : `Diễn biến theo năm (${years[0]})`;
+  lineChart($("yChart"), { series: [{ name: yts.breakdown || code, points: annual.map((q) => ({ x: q.period, y: q.value, unit, sim: q.simulated })) }],
+    unit, height: 230, source: (data.explain && data.explain.sources || []).join("; ") });
+  $("yNote").textContent = annual.some((q) => q.simulated) ? "Nét đứt, điểm rỗng: năm thiếu số liệu được bổ sung số minh hoạ (giả lập) phục vụ trình diễn." : "";
+}
+
+// tiến độ mục tiêu (góp ý demo 5.1): kết quả hiện tại · mục tiêu · khoảng cách; đường lịch sử + mốc mục tiêu
+function renderTarget() {
+  const box = $("muc-tieu");
+  // mục tiêu quốc gia chỉ so với số toàn quốc (không áp cho tỉnh)
+  if (ind.target_value == null || !annual.length || ($("geo").value && $("geo").value !== "Toàn quốc")) { box.hidden = true; return; }
+  const unit = yts.unit || ind.unit || "", last = annual[annual.length - 1], ty = String(ind.target_year || "");
+  const gap = ind.target_value - last.value;
+  box.hidden = false;
+  box.innerHTML = `<h3 style="margin:0;font-size:16px">Tiến độ thực hiện mục tiêu · Chỉ tiêu ${esc(code)}</h3>
+    <div class="tiles">
+      <div><div class="l">Kết quả hiện tại (${esc(last.period)})</div><div class="v">${fmt(last.value, 2)}<small>${esc(unit)}</small></div></div>
+      <div><div class="l">Mục tiêu quốc gia</div><div class="v">${fmt(ind.target_value)}<small>${esc(unit)}${ty ? " năm " + esc(ty) : ""}</small></div></div>
+      <div><div class="l">Khoảng cách tới mục tiêu</div><div class="v">${fmt(gap, 2)}<small>${isPct(unit) ? "điểm %" : esc(unit)}</small></div></div>
+    </div>
+    <div id="tgChart"></div>
+    <div class="src"><span>Nguồn mục tiêu: Nghị quyết 57-NQ/TW</span><span>Mốc chính sách, không phải dự báo</span><span>Đường nét đứt: kịch bản minh hoạ tốc độ cần đạt</span>${simBadge()}</div>`;
+  const yrs = []; if (ty) for (let y = +last.period + 1; y <= +ty; y++) yrs.push(String(y));
+  const path = yrs.length ? [{ x: last.period, y: last.value }, ...yrs.map((y, i) => ({ x: y, y: last.value + gap * (i + 1) / yrs.length }))] : [];
+  lineChart($("tgChart"), { unit, height: 240, source: "Lịch sử: số liệu của Cục; mục tiêu: Nghị quyết 57-NQ/TW",
+    series: [{ name: "Số liệu lịch sử", points: annual.map((q) => ({ x: q.period, y: q.value, unit, sim: q.simulated })) },
+             ...(path.length ? [{ name: "Kịch bản minh hoạ", dashed: true, points: path.map((q) => ({ ...q, unit })) }] : [])],
+    ...(ty ? { marker: { x: ty, y: ind.target_value, label: `Mục tiêu ${ty}` } } : { target: ind.target_value }) });
+  if (location.hash === "#muc-tieu" && !scrolledToTarget) { scrolledToTarget = true; box.scrollIntoView(); }
+}
 
 const isSeed = (s) => s.origin.startsWith("seed:");
 const hasSeed = () => data.series.some(isSeed);
@@ -90,77 +179,43 @@ const isMain = (s) => !hasSeed() || isSeed(s) || s.origin.startsWith("agency:");
 const ptsOf = (s, t) => s.points.filter((p) => (p.period_type || "Y") === t);
 
 async function load(geo) {
-  const [i, d] = await Promise.all([api("/api/indicators/" + encodeURIComponent(code)),
-    api(`/api/indicators/${encodeURIComponent(code)}/series?geography=${encodeURIComponent(geo || "Toàn quốc")}`)]);
-  ind = i; data = d;
+  const [i, d, y] = await Promise.all([api("/api/indicators/" + encodeURIComponent(code)),
+    api(`/api/indicators/${encodeURIComponent(code)}/series?geography=${encodeURIComponent(geo || "Toàn quốc")}`),
+    api(`/api/indicators/${encodeURIComponent(code)}/timeseries?res=Y&window=12&geography=${encodeURIComponent(geo || "Toàn quốc")}`)]);
+  ind = i; data = d; yts = y;
+  annual = y.res === "Y" ? y.points.filter((p) => p.value != null) : [];
   const h = d.headline;
   document.title = `${code} – ${ind.name}`;
+  if (code.startsWith("137-")) { $("back").href = "/s137"; $("back").textContent = "← Chỉ tiêu thống kê"; }
   const leads = ind.lead_agencies.length ? ind.lead_agencies : [d.lead_agency_text].filter(Boolean);
   $("head").innerHTML = `
-    <div class="code" style="margin-top:10px">${esc(code)}</div><h2 style="margin:2px 0 2px">${esc(ind.name)}</h2>
-    ${d.name_en ? `<div class="small muted" lang="en" style="margin-bottom:6px">${esc(d.name_en)}</div>` : ""}
-    <div>${dataStatus(d.data_status)} ${d.stage ? `<span class="tag">${esc(d.stage)}</span>` : ""} ${conf(ind.confidence)} ${ind.mvp_priority ? `<span class="tag">${esc(ind.mvp_priority)}</span>` : ""}
+    <div class="code" style="margin-top:12px">${esc(code)}</div><h1>${esc(ind.name)}</h1>
+    <div>${dataStatus(d.data_status)}
       ${leads.map((a) => `<span class="tag">Chủ trì: ${esc(a)}</span>`).join("")}${d.frequency ? ` <span class="tag">Tần suất: ${FREQ[d.frequency] || esc(d.frequency)}</span>` : ""}</div>
-    ${ind.aliases.map((a) => `<div class="warnbox">${ic("alert")}<span>${esc(a.note)}</span></div>`).join("")}
-    <section class="stats" style="margin-top:12px">
-      <div class="stat"><div class="v">${h ? val(h.latest) : "–"} <span class="small muted">${esc(h ? h.unit || "" : "")}</span></div><div class="l">${h ? `${esc(h.breakdown)} · ${esc(h.latest.period)} ${dataStatus(h.latest.data_status)}` : "Chưa có số liệu đã công bố"}</div></div>
-      <div class="stat"><div class="v">${!h || h.change_pct == null ? "–" : h.lower_is_better
-          ? (() => { const x = h.previous.value - h.latest.value; return x === 0 ? "giữ hạng" : `${x > 0 ? "▲ tăng" : "▼ giảm"} ${Math.abs(x)} bậc`; })()
-          : (h.change_pct > 0 ? "+" : "") + h.change_pct.toFixed(1) + "%"}</div><div class="l">So với ${h && h.previous ? esc(h.previous.period) : "kỳ trước"}${h && h.previous ? ` (${fmt(h.previous.value)})` : ""}</div></div>
-      <div class="stat"><div class="v">${ind.target_value != null ? fmt(ind.target_value) : "–"}</div><div class="l">Mục tiêu${ind.target_year ? " " + ind.target_year : ""}${h && h.progress_pct != null ? ` · đạt ${h.progress_pct.toFixed(0)}%` : " · <a href='/registry'>đặt mục tiêu</a>"}</div></div>
-      <div class="stat"><div class="v">${d.series.length}</div><div class="l">Chuỗi số liệu (phân tổ × nguồn)</div></div>
-    </section>`;
+    ${ind.aliases.map((a) => `<div class="warnbox">${ic("alert")}<span>${esc(a.note)}</span></div>`).join("")}`;
 
-  // Kết quả, hạn chế, khuyến nghị (Annex A) và mức sẵn sàng dữ liệu
-  const annex = [["Kết quả mới nhất", d.latest_result_text], ["Hạn chế", d.limitation], ["Khuyến nghị", d.recommendation]].filter(([, v]) => v);
+  // ba ô giải thích: đo lường gì · vì sao quan trọng · nguồn và giới hạn
+  const x = d.explain || {};
+  const srcs = [...(x.sources || [])];
+  if (annual.some((p) => p.simulated) && !srcs.includes("Dữ liệu minh hoạ")) srcs.push("Dữ liệu minh hoạ (năm thiếu số liệu)");
+  $("ex3").innerHTML = `
+    <section class="card"><h3>Chỉ tiêu đo lường gì?</h3><p>${esc(x.what || ind.name)}</p></section>
+    <section class="card"><h3>Vì sao quan trọng?</h3><p>${esc(x.why || "")}</p></section>
+    <section class="card"><h3>Nguồn và giới hạn dữ liệu</h3>
+      <p><b>Nguồn:</b> ${esc(srcs.join("; ") || "–")}${(x.agencies || []).length ? ` · Chủ trì: ${esc(x.agencies.join(", "))}` : ""}</p>
+      ${x.limit ? `<p><b>Giới hạn:</b> ${esc(x.limit)}</p>` : x.limit_original ? `<p><b>Giới hạn:</b> <span lang="en">${esc(x.limit_original)}</span></p>` : ""}
+      ${(x.related || []).length ? `<div class="rel">Liên quan: ${x.related.map((c) => `<a class="tag" href="/indicator?code=${encodeURIComponent(c)}">${esc(c)}</a>`).join("")}</div>` : ""}</section>`;
+
+  // mức sẵn sàng dữ liệu (8 chiều) – giữ dưới phần giải thích
   const ready = d.readiness || [];
-  $("info").innerHTML = (annex.length ? `<section class="card annex"><h3>Kết quả và khuyến nghị</h3><dl>${annex.map(([k, v]) => `<dt>${k}</dt><dd lang="en">${esc(v)}</dd>`).join("")}</dl>
-      <div class="note">Nội dung gốc tiếng Anh, trích từ báo cáo 2244 (Annex A).</div></section>` : "")
-    + (ready.length ? `<section class="card"><h3>Mức sẵn sàng dữ liệu</h3><div class="ready">${ready.map((r) => `<div class="dq dq-${READY_TONE[r.score] || "none"} cell" title="${esc(r.dimension)}: ${esc(r.level || "")}"><b>${esc(r.label)}</b>${esc(r.level_vi || "–")}</div>`).join("")}</div>
-      <div class="small muted" style="margin-top:8px">8 chiều chất lượng theo Annex B; ${ready.filter((r) => r.score === 2).length}/${ready.length} chiều đạt.</div></section>` : "");
-  $("info").style.display = annex.length || ready.length ? "" : "none";
+  $("info").innerHTML = ready.length ? `<section class="card" style="grid-column:1/-1"><h3>Mức độ sẵn sàng dữ liệu <span class="small muted" style="font-weight:500">${ready.filter((r) => r.score === 2).length}/${ready.length} chiều đạt · không phản ánh hiệu quả chính sách</span></h3><div class="ready" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">${ready.map((r) => `<div class="dq dq-${READY_TONE[r.score] || "none"} cell" title="${esc(r.dimension)}: ${esc(r.level || "")}"><b>${esc(r.label)}</b>${esc(r.level_vi || "–")}</div>`).join("")}</div></section>` : "";
+  $("info").style.display = ready.length ? "" : "none";
+  renderValue();
+  renderTarget();
 
   $("geo").innerHTML = d.geographies.map((g) => `<option ${g === (geo || "Toàn quốc") ? "selected" : ""}>${esc(g)}</option>`).join("") || "<option>Toàn quốc</option>";
-  const types = ["Y", "Q", "M"].filter((t) => d.series.some((s) => ptsOf(s, t).length));
-  document.querySelectorAll("#ptype button").forEach((b) => {
-    const ok = types.includes(b.dataset.t);
-    b.disabled = !ok; b.hidden = !ok && b.dataset.t === "M"; b.title = ok ? "" : "Chỉ tiêu không có số liệu ở kỳ này";
-  });
-  if (!types.includes(ptype)) ptype = types[0] || "Y";
-  fillSeries();
+  $("geo").hidden = d.geographies.length < 2;
   table();
-}
-
-function fillSeries() {
-  document.querySelectorAll("#ptype button").forEach((b) => b.classList.toggle("on", b.dataset.t === ptype));
-  const idx = data.series.map((s, i) => [s, i]).filter(([s]) => ptsOf(s, ptype).length);
-  const opts = idx.map(([s, i]) => `<option value="${i}">${esc(s.breakdown || "Tổng số")} — ${esc(s.origin_label)}${s.derived ? " (tự tính)" : ""}${s.simulated ? " (minh hoạ)" : ""}</option>`).join("");
-  $("s1").innerHTML = opts;
-  $("s2").innerHTML = '<option value="">— không —</option>' + opts;
-  const pref = idx.find(([s]) => s.breakdown === data.headline_breakdown && isMain(s) && s.points.some((p) => p.status === "published")) || idx[0];
-  if (pref) $("s1").value = String(pref[1]);
-  draw();
-}
-
-function draw() {
-  const pick = [$("s1").value, $("s2").value].filter((v) => v !== "").map(Number).filter((v, i, a) => a.indexOf(v) === i);
-  const chosen = pick.map((i) => data.series[i]).filter(Boolean);
-  if (!chosen.length) { $("chart").innerHTML = '<div class="muted small">Chưa có số liệu.</div>'; $("chartNote").textContent = ""; return; }
-  const units = [...new Set(chosen.map((s) => s.unit))];
-  const notes = [];
-  if (units.length > 1) {   // không vẽ 2 đơn vị khác nhau trên một trục
-    notes.push(`Không so sánh được trên cùng trục: "${units.join('" và "')}" khác đơn vị. Chỉ vẽ chuỗi chính.`);
-    chosen.splice(1);
-  } else notes.push("Chỉ vẽ số liệu đã công bố; số chờ duyệt xem trong bảng.");
-  if (chosen.some((s) => s.simulated)) notes.push("Nét đứt: dữ liệu minh hoạ (giả lập), không phải số liệu thật.");
-  const pts0 = ptsOf(chosen[0], ptype).filter((p) => p.status === "published" && p.value != null);
-  if (pts0.length === 1) notes.push(`Mới có số liệu kỳ ${pts0[0].period}.`);
-  $("chartNote").textContent = notes.join(" ");
-  lineChart($("chart"), {
-    series: chosen.map((s) => ({ name: `${s.breakdown} (${s.origin_label})`, dashed: s.simulated,
-      points: ptsOf(s, ptype).filter((p) => p.status === "published" && p.value != null).map((p) => ({ x: p.period, y: p.value, unit: s.unit })) })),
-    invert: chosen[0].lower_is_better, unit: chosen[0].unit, periodLabel: FREQ[ptype],
-    target: chosen[0].breakdown === data.headline_breakdown && ptype === "Y" ? data.target_value : null, height: 260 });
 }
 
 // Admin: sửa một giá trị (bắt buộc ghi lý do; tạo phiên bản mới, bản cũ giữ trong lịch sử và Nhật ký)
@@ -184,11 +239,9 @@ function table() {
   const types = ["Y", "Q", "M"].filter((t) => main.some((s) => ptsOf(s, t).length));
   const NAME = { Y: "Theo năm", Q: "Theo quý", M: "Theo tháng" }, MAX = { Y: 12, Q: 8, M: 12 };
   $("table").innerHTML = types.length ? tableHtml(main, types[0], MAX[types[0]]) : '<tbody><tr><td class="muted">Chưa có số liệu.</td></tr></tbody>';
-  $("qwrap").innerHTML = types.slice(1).map((t) => `<h3 class="section" style="font-size:15px;margin-top:18px">${NAME[t]}</h3><div class="table-wrap"><table>${tableHtml(main, t, MAX[t])}</table></div>`).join("");
   const r = ["Y", "Q", "M"].map((t) => tableHtml(ref, t, MAX[t])).filter(Boolean);
-  $("refwrap").innerHTML = r.length ? `<h3 class="section" style="font-size:15px;margin-top:18px">Số liệu đối chiếu</h3>
-    <p class="small muted" style="margin:-4px 0 8px">Từ nguồn thu thập, tài liệu hoặc tự tính (kể cả số tính lại từ bộ 137); dùng để đối chiếu, không thay thế số liệu của Cục.</p>
-    ${r.map((x) => `<div class="table-wrap" style="margin-bottom:10px"><table>${x}</table></div>`).join("")}` : "";
+  $("refwrap").innerHTML = r.length ? `<details class="refs"><summary>Số liệu đối chiếu (${ref.length} chuỗi, không thay thế số của Cục)</summary>
+    ${r.map((x) => `<div class="table-wrap" style="margin-top:8px"><table>${x}</table></div>`).join("")}</details>` : "";
 }
 function tableHtml(list, type, max) {
   const rows = list.map((s) => ({ s, pts: ptsOf(s, type) })).filter((r) => r.pts.length);
@@ -228,10 +281,12 @@ async function loadTs() {
   if (tsState.res) p.set("res", tsState.res);
   if (tsState.window) p.set("window", tsState.window);
   const t = await api(`/api/indicators/${encodeURIComponent(code)}/timeseries?${p}`);
-  if (!t.res) { $("tsCard").style.display = "none"; return; }
+  const sub = t.available.filter((r) => r !== "Y");
+  if (!t.res || !sub.length) { $("tsCard").style.display = "none"; return; }
+  if (t.res === "Y") { tsState.res = sub[sub.length - 1]; return loadTs(); }
   tsState.res = t.res;
   if (!tsState.window) { tsState.window = t.res === "M" ? 12 : 8; return loadTs(); }  // lần đầu: áp cửa sổ mặc định
-  $("tsCtl").innerHTML = segHtml("tsRes", ["M", "Q", "Y"].filter((r) => t.available.includes(r)).map((r) => [r, RES_NAME[r]]), t.res, "Độ phân giải")
+  $("tsCtl").innerHTML = segHtml("tsRes", ["M", "Q"].filter((r) => t.available.includes(r)).map((r) => [r, RES_NAME[r]]), t.res, "Độ phân giải")
     + segHtml("tsWin", [[4, "4 kỳ"], [6, "6 kỳ"], [8, "8 kỳ"], [12, "12 kỳ"]], tsState.window, "Số kỳ gần nhất");
   onSeg("tsRes", (v) => { tsState.res = v; tsState.window = v === "M" ? 12 : Math.min(tsState.window, 8); loadTs(); });
   onSeg("tsWin", (v) => { tsState.window = +v; loadTs(); });
@@ -255,12 +310,9 @@ async function loadTs() {
       <td class="small">${esc(x.same_period_last_year)}</td><td class="num">${x.value_last_year == null ? "–" : fmt(x.value_last_year, 3)}</td><td class="num">${pctTag(x.yoy)}</td></tr>`).join("") + "</tbody>";
 }
 
-document.querySelectorAll("#ptype button").forEach((b) => b.addEventListener("click", () => { if (!b.disabled) { ptype = b.dataset.t; fillSeries(); } }));
-$("s1").addEventListener("change", draw);
-$("s2").addEventListener("change", draw);
 $("geo").addEventListener("change", () => load($("geo").value));
 $("csv").addEventListener("click", () => data && downloadCsv());
-let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (data) draw(); if (tsState.res) loadTs(); }, 250); });
+let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (tsState.res) loadTs(); if (yts) { renderValue($("ysel") && $("ysel").value); renderTarget(); } }, 250); });
 load().catch((e) => toast("Không tải được dữ liệu: " + e.message, { type: "err" }));
 loadTs().catch((e) => toast("Không tải được chuỗi theo kỳ: " + e.message, { type: "err" }));
 </script>

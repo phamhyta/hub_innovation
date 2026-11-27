@@ -37,10 +37,37 @@ STATUS_SUMMARY_VI = {
 
 # Khung chuỗi kết quả I-O-O-I (spec §6.2, Fig 1.1)
 IOOI = {
-    Pillar.INPUT: ("Đầu vào", "Nguồn lực: nhân lực, đầu tư"),
-    Pillar.OUTPUT: ("Đầu ra", "Kết quả nghiên cứu, sở hữu trí tuệ, chuyển giao"),
-    Pillar.EFFICIENCY: ("Hiệu quả", "Đóng góp vào tăng trưởng, năng suất"),
-    Pillar.IMPACT: ("Tác động", "Kinh tế, xã hội, môi trường, chính phủ số"),
+    Pillar.INPUT: ("Đầu vào", "Nhân lực, đầu tư"),
+    Pillar.OUTPUT: ("Kết quả", "Tri thức, IP, chuyển giao"),
+    Pillar.EFFICIENCY: ("Hiệu quả", "Năng suất, hiệu quả kinh tế"),
+    Pillar.IMPACT: ("Tác động", "Kinh tế, xã hội, môi trường, quản trị"),
+}
+
+# Sáu thẻ chính của trang Tổng quan (góp ý demo 26/11): (mã, tên ngắn, nhãn liên kết, neo trên trang chi tiết)
+HEADLINE_CARDS = [
+    ("0303", "Tăng trưởng năng suất lao động", "Xem xu hướng", ""),
+    ("0301", "Tỷ trọng STID trong GDP", "Xem chi tiết", ""),
+    ("0402", "GTTT kinh tế số/GDP", "Xem mục tiêu", "#muc-tieu"),
+    ("0423", "Hồ sơ trực tuyến toàn trình", "Xem chi tiết", ""),
+    ("0416", "Điện tái tạo (phạm vi 0416)", "Xem chi tiết", ""),
+    ("0302", "Đóng góp vào tăng trưởng", "Xem chi tiết", ""),
+]
+# Thẻ "Chỉ tiêu nguồn lực và kết quả": thẻ KPI của Cục thuộc nhóm Đầu vào và Kết quả
+RESOURCE_PILLARS = {Pillar.INPUT, Pillar.OUTPUT}
+
+# Ba điểm nhấn phân tích – mỗi nhận định dẫn tới chuyên đề tương ứng trên trang Phân tích
+HIGHLIGHTS = [
+    ("nang-suat", "Năng suất", "Tăng trưởng năng suất phục hồi; cần làm rõ động lực đóng góp.", ["0303", "0301", "0302"]),
+    ("tri-thuc", "Ứng dụng tri thức", "Đầu ra tăng, nhưng bằng chứng sử dụng còn hạn chế.", ["0201", "0202", "0209"]),
+    ("kinh-te-so", "Kinh tế số", "Cần theo dõi cả tốc độ và mức độ lan tỏa.", ["0402", "0401"]),
+]
+MECHANISM = ["Năng lực hấp thụ", "Ứng dụng", "Phổ biến", "Lan tỏa"]
+# Từ khoá trong khung 4 nhóm → chỉ tiêu tiêu biểu (vd. bấm "Năng suất" mở 0303)
+IOOI_KEYWORDS = {
+    Pillar.INPUT: [("Nhân lực", "0101"), ("đầu tư", "0102")],
+    Pillar.OUTPUT: [("Tri thức", "0201"), ("IP", "0202"), ("chuyển giao", "0209")],
+    Pillar.EFFICIENCY: [("Năng suất", "0303"), ("hiệu quả kinh tế", "0301")],
+    Pillar.IMPACT: [("Kinh tế", "0402"), ("xã hội", "0408"), ("môi trường", "0416"), ("quản trị", "0423")],
 }
 
 READINESS_VI = {
@@ -102,6 +129,24 @@ def status_groups(session: Session) -> list[dict]:
     return list(groups.values())
 
 
+def headline_cards(session: Session, inds: dict[str, Indicator]) -> list[dict]:
+    """Chuỗi theo NĂM của 6 thẻ chính (có số minh hoạ cho năm thiếu, gắn cờ simulated) – giao diện chọn năm."""
+    from app.indicator_ts import indicator_timeseries
+
+    out = []
+    for code, title, link_label, anchor in HEADLINE_CARDS:
+        ind = inds.get(code)
+        if ind is None:
+            continue
+        t = indicator_timeseries(session, ind, "Y", None)
+        pts = [{"year": p["period"], "value": p["value"], "simulated": p["simulated"], "data_status": p["data_status"]}
+               for p in t["points"] if p["value"] is not None] if t["res"] == "Y" else []
+        out.append({"code": code, "title": title, "name": ind.name, "unit": t["unit"] or ind.unit, "points": pts,
+                    "data_status": ind.data_status, "link": f"/indicator?code={code}{anchor}", "link_label": link_label,
+                    "target": {"value": ind.target_value, "year": ind.target_year} if ind.target_value is not None else None})
+    return out
+
+
 def build_home(session: Session) -> dict:
     inds = session.scalars(select(Indicator).where(Indicator.primary_framework == Framework.QD2244)
                            .order_by(Indicator.code)).all()
@@ -113,7 +158,9 @@ def build_home(session: Session) -> dict:
         pts = [{"x": p.period, "y": p.value} for p in h.series.values() if p.value is not None] if h else []
         return pts if len(pts) >= 2 else []
 
+    by_code = {i.code: i for i in inds}
     cards = [{
+        "pillar": by_code[c.indicator_code].pillar.value if c.indicator_code in by_code and by_code[c.indicator_code].pillar else None,
         "title": c.title, "value_display": c.value_display, "context": c.context, "message": c.message,
         "indicator_code": c.indicator_code, "indicator_name": names.get(c.indicator_code or ""),
         "data_status": c.data_status, "spark": spark(c.indicator_code),
@@ -126,6 +173,7 @@ def build_home(session: Session) -> dict:
         label, desc = IOOI[pl]
         members = [i for i in inds if i.pillar == pl]
         iooi.append({"pillar": pl.value, "label": label, "description": desc, "stage": members[0].stage if members else None,
+                     "count": len(members), "keywords": [{"label": k, "code": c} for k, c in IOOI_KEYWORDS.get(pl, [])],
                      "indicators": [{"code": i.code, "name": i.name, "data_status": i.data_status} for i in members]})
 
     findings = [{"title": n.title, "text": n.text} for n in session.scalars(
@@ -134,7 +182,14 @@ def build_home(session: Session) -> dict:
     release = session.scalar(select(DataRelease).order_by(DataRelease.id.desc()).limit(1))
     with_value = sum(1 for h in hl.values() if any(p.value is not None for p in h.series.values()))
     years = sorted({p.period for h in hl.values() for p in h.series.values() if p.period.isdigit()})
+    heads = headline_cards(session, by_code)
+    head_years = sorted({p["year"] for h in heads for p in h["points"]})
     return {
+        "headline": heads,
+        "headline_years": head_years,
+        "highlights": [{"key": k, "title": t, "text": x, "codes": [c for c in cs if c in by_code]} for k, t, x, cs in HIGHLIGHTS],
+        "mechanism": MECHANISM,
+        "resource_cards": [c for c in cards if c["pillar"] in {p.value for p in RESOURCE_PILLARS}],
         "updated_at": release.created_at if release else None,
         "release_file": release.file_name if release else None,
         "period": years[-1] if years else None,

@@ -40,8 +40,8 @@ function lineChart(container, opt) {
   }
   const W = Math.max(280, container.clientWidth || 600), H = opt.height || 220;
   const m = { l: 52, r: 16, t: 10, b: 26 };
-  const xs = [...new Set(series.flatMap((s) => s.points.map((p) => p.x)))].sort();
-  const ys = series.flatMap((s) => s.points.filter((p) => p.y != null).map((p) => p.y)).concat(opt.target != null ? [opt.target] : []);
+  const xs = [...new Set(series.flatMap((s) => s.points.map((p) => p.x)).concat(opt.marker ? [opt.marker.x] : []))].sort();
+  const ys = series.flatMap((s) => s.points.filter((p) => p.y != null).map((p) => p.y)).concat(opt.target != null ? [opt.target] : []).concat(opt.marker ? [opt.marker.y] : []);
   const ticks = niceTicks(Math.min(...ys), Math.max(...ys));
   const y0 = ticks[0], y1 = ticks[ticks.length - 1];
   const X = (x) => m.l + (xs.length === 1 ? (W - m.l - m.r) / 2 : xs.indexOf(x) * (W - m.l - m.r) / (xs.length - 1));
@@ -63,17 +63,25 @@ function lineChart(container, opt) {
     el("line", { x1: m.l, x2: W - m.r, y1: Y(opt.target), y2: Y(opt.target), stroke: "var(--muted)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }, svg);
     el("text", { x: W - m.r, y: Y(opt.target) - 5, "text-anchor": "end", fill: "var(--muted)", "font-size": 11 }, svg).textContent = `Mục tiêu ${fmtNum(opt.target)}`;
   }
+  if (opt.marker) {  // mốc mục tiêu: hình thoi + nhãn
+    const mx = X(opt.marker.x), my = Y(opt.marker.y);
+    el("path", { d: `M${mx},${my - 7}L${mx + 7},${my}L${mx},${my + 7}L${mx - 7},${my}Z`, fill: "var(--series-2)", stroke: "var(--panel)", "stroke-width": 2 }, svg);
+    el("text", { x: mx - 10, y: my - 10, "text-anchor": "end", fill: "var(--text-2)", "font-size": 12, "font-weight": 600 }, svg).textContent = opt.marker.label || "";
+  }
   const cross = el("line", { y1: m.t, y2: H - m.b, stroke: "var(--muted)", "stroke-width": 1, visibility: "hidden" }, svg);
   series.forEach((s, i) => {
     const pts = [...s.points].sort((a, b) => a.x.localeCompare(b.x));
-    let pen = false;
-    const d = pts.map((p) => { if (p.y == null) { pen = false; return ""; } const c = `${pen ? "L" : "M"}${X(p.x)},${Y(p.y)}`; pen = true; return c; }).join("");
-    el("path", { d, fill: "none",
-      stroke: SERIES_COLORS[i], "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round",
-      ...(s.dashed ? { "stroke-dasharray": "6 4" } : {}) }, svg);
-    // chuỗi minh hoạ (giả lập): nét đứt, điểm rỗng
-    pts.filter((p) => p.y != null).forEach((p) => el("circle", { cx: X(p.x), cy: Y(p.y), r: 4, fill: s.dashed ? "var(--panel)" : SERIES_COLORS[i],
-      stroke: s.dashed ? SERIES_COLORS[i] : "var(--panel)", "stroke-width": 2 }, svg));
+    // từng đoạn: nét đứt khi cả chuỗi là minh hoạ hoặc một đầu đoạn là số minh hoạ (p.sim)
+    pts.forEach((p, k) => {
+      const q = pts[k + 1];
+      if (!q || p.y == null || q.y == null) return;
+      el("path", { d: `M${X(p.x)},${Y(p.y)}L${X(q.x)},${Y(q.y)}`, fill: "none",
+        stroke: SERIES_COLORS[i], "stroke-width": 2, "stroke-linecap": "round",
+        ...(s.dashed || p.sim || q.sim ? { "stroke-dasharray": "6 4" } : {}) }, svg);
+    });
+    // số minh hoạ (giả lập): điểm rỗng
+    pts.filter((p) => p.y != null).forEach((p) => { const hol = s.dashed || p.sim;
+      el("circle", { cx: X(p.x), cy: Y(p.y), r: 4, fill: hol ? "var(--panel)" : SERIES_COLORS[i], stroke: hol ? SERIES_COLORS[i] : "var(--panel)", "stroke-width": 2 }, svg); });
   });
   container.appendChild(svg);
 
@@ -86,8 +94,9 @@ function lineChart(container, opt) {
     cross.setAttribute("x1", X(x)); cross.setAttribute("x2", X(x)); cross.setAttribute("visibility", "visible");
     tip.innerHTML = `<b>${esc(x)}</b>` + series.map((s, i) => {
       const p = s.points.find((q) => q.x === x);
-      return `<div><span class="sw" style="background:${SERIES_COLORS[i]}"></span>${esc(s.name)}: <b>${p && p.y != null ? fmtNum(p.y, 4) : "chưa có số liệu"}</b> ${esc(p && p.y != null && p.unit || (p && p.y != null ? opt.unit : "") || "")}</div>`;
-    }).join("");
+      return `<div><span class="sw" style="background:${SERIES_COLORS[i]}"></span>${esc(s.name)}: <b>${p && p.y != null ? fmtNum(p.y, 4) : "chưa có số liệu"}</b> ${esc(p && p.y != null && p.unit || (p && p.y != null ? opt.unit : "") || "")}${p && p.sim ? ' <span class="dq dq-sim">minh hoạ</span>' : ""}</div>`;
+    }).join("") + (opt.marker && opt.marker.x === x ? `<div>${esc(opt.marker.label || "Mục tiêu")}: <b>${fmtNum(opt.marker.y, 4)}</b> ${esc(opt.unit || "")}</div>` : "")
+      + (opt.source ? `<div class="tsrc">Nguồn: ${esc(opt.source)}</div>` : "");
     tip.style.display = "block";
     const left = X(x) * (r.width / W);
     tip.style.left = Math.min(Math.max(0, left + 12), r.width - tip.offsetWidth) + "px";
@@ -133,7 +142,7 @@ function bindTips(container) {
   container.addEventListener("pointermove", (e) => {
     const t = e.target.closest && e.target.closest("[data-tip]");
     if (!t || !container.contains(t)) { tip.style.display = "none"; return; }
-    tip.innerHTML = t.getAttribute("data-tip"); tip.style.display = "block";
+    tip.innerHTML = t.getAttribute("data-tip") + (container.dataset.source ? `<div class="tsrc">Nguồn: ${esc(container.dataset.source)}</div>` : ""); tip.style.display = "block";
     const r = container.getBoundingClientRect(); place(e.clientX - r.left, e.clientY - r.top);
   });
   container.addEventListener("pointerleave", () => tip.style.display = "none");
@@ -217,7 +226,8 @@ function columnChart(container, opt) {
   });
   const ticks = niceTicks(lo, hi), y0 = ticks[0], y1 = ticks[ticks.length - 1];
   const Y = (v) => H - m.b - (v - y0) / (y1 - y0 || 1) * (H - m.t - m.b);
-  const band = (W - m.l - m.r) / cats.length, bw = Math.min(56, band * (stacked ? 0.5 : 0.46));
+  const grouped = !stacked && series.length > 1;
+  const band = (W - m.l - m.r) / cats.length, bw = grouped ? Math.min(40, band * 0.7 / series.length) : Math.min(56, band * (stacked ? 0.5 : 0.46));
   const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": opt.label || "Biểu đồ cột" });
   const grid = el("g", { class: "grid" }, svg), axis = el("g", { class: "axis" }, svg);
   ticks.forEach((t) => {
@@ -225,11 +235,12 @@ function columnChart(container, opt) {
     el("text", { x: m.l - 8, y: Y(t) + 4, "text-anchor": "end" }, axis).textContent = fmtNum(t);
   });
   cats.forEach((c, ci) => {
-    const cx = m.l + band * ci + band / 2;
-    el("text", { x: cx, y: H - 8, "text-anchor": "middle" }, axis).textContent = c;
+    const cx0 = m.l + band * ci + band / 2, cx = cx0;
+    el("text", { x: cx0, y: H - 8, "text-anchor": "middle" }, axis).textContent = c;
     let pos = 0, neg = 0;
     series.forEach((s, si) => {
       const v = s.values[ci]; if (v == null) return;
+      const cx = grouped ? cx0 + (si - (series.length - 1) / 2) * (bw + 4) : cx0;
       let a, b;
       if (stacked) { if (v >= 0) { a = pos; b = pos + v; pos = b; } else { a = neg; b = neg + v; neg = b; } } else { a = 0; b = v; }
       const top = Math.min(Y(a), Y(b)), h = Math.abs(Y(a) - Y(b));
@@ -237,9 +248,9 @@ function columnChart(container, opt) {
       // khe 2px giữa các đoạn xếp chồng
       const g = stacked && h > 3 ? 1 : 0;
       const d = isEnd ? roundedBar(cx - bw / 2, top + (v >= 0 ? 0 : g), bw, h - g, v >= 0) : `M${cx - bw / 2},${top + g}h${bw}v${Math.max(0, h - 2 * g)}h${-bw}Z`;
-      const p = el("path", { d, fill: CAT_COLORS[stacked ? si : 0], tabindex: 0 }, svg);
+      const p = el("path", { d, fill: opt.colors ? opt.colors[ci] : CAT_COLORS[stacked || grouped ? si : 0], tabindex: 0 }, svg);
       p.setAttribute("data-tip", tipHtml(c, [`${series.length > 1 ? esc(s.name) + ": " : ""}<b>${withUnit(v, opt.unit)}</b>`]));
-      if (!stacked && cats.length <= 6)
+      if (!stacked && cats.length * series.length <= 8)
         el("text", { x: cx, y: v >= 0 ? top - 6 : top + h + 14, "text-anchor": "middle", class: "vlab" }, svg).textContent = fmtNum(v, 3);
     });
     if (opt.total && opt.total.values[ci] != null) {

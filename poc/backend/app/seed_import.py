@@ -49,6 +49,7 @@ SOURCE_LABEL = {
     "S_XLS": "Bảng kết quả 46 chỉ tiêu của Cục (01/9/2026)",
     "S_SURVEY": "Khảo sát phương án thu thập",
     "S_SIM": "Dữ liệu minh hoạ",
+    "S_DEMO": "Dữ liệu minh hoạ",
 }
 
 # Cột bắt buộc của từng sheet dùng trong giai đoạn này
@@ -190,8 +191,8 @@ def import_seed(session: Session, path: Path, *, imported_by: str = "system", dr
 
     # giá trị seed hiện hành không còn trong file → gỡ khỏi bản hiện hành (giữ lịch sử)
     stale = session.scalars(select(DataPoint).where(
-        DataPoint.origin.startswith(SEED_PREFIX), DataPoint.is_current.is_(True),
-        DataPoint.id.not_in(touched) if touched else true())).all()
+        DataPoint.origin.startswith(SEED_PREFIX), DataPoint.origin != "seed:S_DEMO",  # minh hoạ: app/demo_extras.py
+        DataPoint.is_current.is_(True), DataPoint.id.not_in(touched) if touched else true())).all()
     for dp in stale:
         if len(report.changes) < MAX_CHANGES:
             report.changes.append({"kind": "removed", "sheet": (dp.meta or {}).get("seed_sheet"), "indicator_code": dp.indicator.code,

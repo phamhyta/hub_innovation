@@ -4,7 +4,8 @@
 
 ⚠ XOÁ toàn bộ dữ liệu trong DATABASE_URL hiện tại và thư mục STORAGE_DIR, rồi:
  1. import registry + sinh template + sinh tin tuyển dụng giả lập
- 2. nhập file dữ liệu chuẩn của Cục (data/seed/seed_data_2244.xlsx) – nguồn chính thức cho 46 chỉ tiêu
+ 2. nhập file dữ liệu chuẩn của Cục (data/seed/seed_data_2244.xlsx) – nguồn chính thức cho 46 chỉ tiêu,
+    rồi thêm dữ liệu minh hoạ cho trình diễn (app/demo_extras.py, gắn nhãn giả lập)
  3. chạy connector: API hệ thống thống kê – bộ 137 (mô phỏng, không cần Internet; tính lại chỉ tiêu 2244
     trùng và đối soát) và 7 nguồn quốc tế / tham chiếu (cần Internet)
  4. nộp 2 file mẫu của đơn vị (Hà Nội – giả lập, file lỗi) để demo luồng kiểm tra biểu mẫu
@@ -65,6 +66,11 @@ def main() -> None:
         print(f"  {r.file_name}: {dict(r.observations)} · bảng phụ {r.tables}")
         for w in r.warnings:
             print(f"  ⚠ {w}")
+        step("Dữ liệu minh hoạ cho trình diễn (giả lập, có nhãn)")
+        from app.demo_extras import apply_demo_extras
+
+        print(f"  {apply_demo_extras(s)}")
+        s.commit()
     offline = "--offline" in sys.argv
 
     from app.connectors import REGISTRY

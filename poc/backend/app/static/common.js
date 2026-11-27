@@ -92,7 +92,7 @@ function onSeg(id, fn) {
 
 // ---------- nhãn nguồn thuần Việt ----------
 const SOURCE_NAMES = { gii: "WIPO – GII", egdi: "UN – EGDI", hdi: "UNDP – HDI", ipvn: "Cục SHTT", openalex: "OpenAlex", worldbank: "World Bank", neac: "NEAC", api_dinh: "API thống kê – bộ 137" };
-const SEED_NAMES = { S_RPT: "Báo cáo 2244 (15/09)", S_XLS: "Bảng kết quả của Cục (01/09)", S_SIM: "Dữ liệu minh hoạ", CUC: "Số liệu tổng hợp của Cục" };
+const SEED_NAMES = { S_RPT: "Báo cáo 2244 (15/09)", S_XLS: "Bảng kết quả của Cục (01/09)", S_SIM: "Dữ liệu minh hoạ", S_DEMO: "Dữ liệu minh hoạ", CUC: "Số liệu tổng hợp của Cục" };
 const SOURCE_KIND = { seed: ["Số liệu của Cục", "var(--primary)"], agency: ["Đơn vị nộp", "var(--series-3)"], crawler: ["Tự động", "var(--series-1)"], doc: ["Tài liệu", "var(--series-2)"], external: ["Dữ liệu ngoài", "#7C3AED"], calc: ["Tự tính", "#98A2B3"] };
 function originLabel(o) {
   const [kind, ...rest] = String(o || "").split(":"), r = rest.join(":");
@@ -214,10 +214,10 @@ async function userMenu() {
 // ---------- khung trang ----------
 // [href, nhãn, biểu tượng, vai trò tối thiểu]; nhóm không còn mục nào thì ẩn
 const NAV = [
-  [null, [["/", "Tổng quan", "home"], ["/s2244", "Chỉ tiêu 2244", "list"], ["/s137", "Chỉ tiêu thống kê", "chart"]]],
-  ["Phân tích", [["/analysis", "Phân tích", "bars"], ["/scorecard", "Đánh giá tổng hợp", "grid"], ["/readiness", "Sẵn sàng dữ liệu", "heat"], ["/provinces", "Địa phương", "map"], ["/compare", "So sánh chỉ tiêu", "refresh", "analyst"]]],
-  ["Nội bộ", [["/registry", "Bộ chỉ tiêu", "file", "analyst"], ["/cases", "Đánh giá chương trình", "star", "analyst"], ["/insights", "Đề xuất tiêu chí", "spark", "analyst"], ["/report", "Báo cáo", "printer", "analyst"]]],
-  ["Quản trị dữ liệu", [["/upload", "Nhập dữ liệu", "upload", "admin"], ["/review", "Hàng chờ duyệt", "review", "admin"], ["/connectors", "Nguồn dữ liệu", "zap", "admin"], ["/reconcile", "Đối soát", "check", "admin"], ["/admin", "Quản trị", "settings", "admin"], ["/audit", "Nhật ký", "clock", "admin"]]],
+  [null, [["/", "Tổng quan", "home"], ["/s2244", "Chỉ tiêu QĐ 2244", "list"], ["/analysis", "Phân tích chuyên đề", "bars"], ["/s137", "Chỉ tiêu thống kê", "chart"]]],
+  ["Địa phương & chất lượng dữ liệu", [["/provinces", "Địa phương", "map"], ["/readiness", "Mức độ sẵn sàng dữ liệu", "heat"], ["/compare", "So sánh chỉ tiêu", "refresh", "analyst"]]],
+  ["Nội bộ – cán bộ Bộ", [["/registry", "Bộ chỉ tiêu", "file", "analyst"], ["/cases", "Đánh giá chương trình", "star", "analyst"], ["/insights", "Đề xuất tiêu chí", "spark", "analyst"], ["/report", "Báo cáo", "printer", "analyst"]]],
+  ["Quản trị dữ liệu – cán bộ Bộ", [["/upload", "Nhập dữ liệu", "upload", "admin"], ["/review", "Hàng chờ duyệt", "review", "admin"], ["/connectors", "Nguồn dữ liệu", "zap", "admin"], ["/reconcile", "Đối soát", "check", "admin"], ["/admin", "Quản trị", "settings", "admin"], ["/audit", "Nhật ký", "clock", "admin"]]],
 ].map(([g, items]) => [g, items.filter((it) => can(it[3]))]).filter(([, items]) => items.length);
 const PAGE_META = {
   "/registry": ["Bộ chỉ tiêu", "Danh mục chỉ tiêu và tiêu chí đánh giá", "Nội bộ"],
@@ -226,16 +226,15 @@ const PAGE_META = {
   "/connectors": ["Nguồn dữ liệu", "API hệ thống thống kê và nguồn quốc tế, thu thập định kỳ", "Quản trị dữ liệu"],
   "/admin": ["Quản trị", "Cờ hiển thị, trạng thái dữ liệu, ánh xạ 2244 ↔ 137 và nội dung trang chủ", "Quản trị dữ liệu"],
   "/audit": ["Nhật ký", "Lưu vết thao tác: người thực hiện, thời điểm, giá trị cũ → mới, lý do", "Quản trị dữ liệu"],
-  "/s2244": ["Chỉ tiêu 2244", "46 chỉ tiêu theo QĐ 2244/QĐ-TTg, theo quý hoặc năm", null],
-  "/s137": ["Chỉ tiêu thống kê", "Bộ 137 chỉ tiêu thống kê, theo tháng, quý hoặc năm", null],
-  "/compare": ["So sánh chỉ tiêu", "Đặt 2–4 chỉ tiêu cạnh nhau, mỗi chỉ tiêu một trục", "Phân tích"],
+  "/s2244": ["Chỉ tiêu QĐ 2244", "Tra cứu đầy đủ 46 chỉ tiêu theo nhóm, mã, tên và trạng thái", null],
+  "/s137": ["Chỉ tiêu thống kê", "Dữ liệu bổ trợ của hệ thống thống kê ngành (bộ 137), theo tháng, quý hoặc năm", null],
+  "/compare": ["So sánh chỉ tiêu", "Đặt 2–4 chỉ tiêu cạnh nhau, mỗi chỉ tiêu một trục", null],
   "/reconcile": ["Đối soát", "Chỉ tiêu trùng 2244 ↔ 137 và chênh lệch giữa các nguồn của Cục", "Quản trị dữ liệu"],
   "/cases": ["Đánh giá chương trình", "Đánh giá theo 50 tiêu chí", "Nội bộ"],
   "/insights": ["Đề xuất tiêu chí", "Đề xuất từ dữ liệu bổ sung ngoài bộ chỉ tiêu", "Nội bộ"],
-  "/analysis": ["Phân tích", "21 biểu đồ dựng lại từ báo cáo 2244, theo khung Đầu vào – Đầu ra – Hiệu quả – Tác động", "Phân tích"],
-  "/scorecard": ["Đánh giá tổng hợp", "Chẩn đoán, mức bằng chứng và hàm ý chính sách theo 4 chiều", "Phân tích"],
-  "/readiness": ["Sẵn sàng dữ liệu", "Mức sẵn sàng của 46 chỉ tiêu theo 8 chiều chất lượng dữ liệu", "Phân tích"],
-  "/provinces": ["Địa phương", "Số liệu do 34 tỉnh, thành phố báo cáo năm 2025", "Phân tích"],
+  "/analysis": ["Phân tích chuyên đề", "Các biểu đồ được nhóm theo câu hỏi chính sách", null],
+  "/readiness": ["Mức độ sẵn sàng dữ liệu", "46 chỉ tiêu theo 8 chiều chất lượng dữ liệu; không phản ánh hiệu quả chính sách", null],
+  "/provinces": ["Địa phương", "Độ bao phủ và giới hạn sử dụng số liệu do 34 tỉnh, thành phố báo cáo", null],
 };
 
 function renderHeader(active, opts = {}) {
@@ -250,7 +249,7 @@ function renderHeader(active, opts = {}) {
       ${NAV.map(([group, items]) => `${group ? `<div class="group">${group}</div>` : ""}${items.map(([href, label, icon]) =>
         `<a class="nav ${href === active ? "active" : ""}" href="${href}" ${href === active ? 'aria-current="page"' : ""}>${ic(icon)}${label}${href === "/review" ? '<span class="badge" id="navBadge" hidden></span>' : ""}</a>`).join("")}`).join("")}
       <div class="fill"></div>
-      <a class="nav" href="/docs" target="_blank" rel="noopener">${ic("code")}Dành cho kỹ thuật</a>
+      ${can("admin") ? `<a class="nav" href="/docs" target="_blank" rel="noopener">${ic("code")}Tài liệu API</a>` : ""}
     </aside>
     <div class="app-main">
       <div class="topbar">
@@ -275,7 +274,8 @@ function renderHeader(active, opts = {}) {
   const meta = opts.header === false ? null : PAGE_META[active];
   if (meta) {
     const ph = document.createElement("div"); ph.className = "ph";
-    ph.innerHTML = `<div>${meta[2] ? `<div class="crumb">${meta[2]} › ${meta[0]}</div>` : ""}<h1>${meta[0]}</h1><p>${meta[1]}</p></div><div class="acts"></div>`;
+    // tiêu đề + một dòng chức năng cho trang công khai (góp ý demo: người xem thấy ngay trang dùng để làm gì)
+    ph.innerHTML = `<div><h1>${meta[0]}</h1>${meta[1] && !meta[2] ? `<p class="phd">${esc(meta[1])}</p>` : ""}</div><div class="acts"></div>`;
     main.prepend(ph);
     main.querySelectorAll(".ph-actions").forEach((el) => ph.querySelector(".acts").appendChild(el));
   }
@@ -337,7 +337,7 @@ const skeletonRows = (n = 5, cols = 5) => Array.from({ length: n }, () => `<tr>$
 // ---------- dùng chung cho trang chủ và trang Mức sẵn sàng ----------
 function statusBarsHtml(groups) {
   return (groups || []).map((g) => `
-    <section class="card sbar"><h3>${esc(g.classification)}</h3><div class="sub">${g.total} chỉ tiêu</div>
+    <section class="card sbar"><h3>${esc(g.classification)}</h3>
       <div class="stack" role="img" aria-label="${esc(g.items.map((x) => `${x.label}: ${x.count}`).join("; "))}">
         ${g.items.map((x) => `<span class="tn-${x.tone}" style="width:${x.count / g.total * 100}%" title="${esc(x.label)}: ${x.count} (${fmt(x.share_pct, 1)}%)"></span>`).join("")}</div>
       <div class="legend">${g.items.map((x) => `<span><i class="tn-${x.tone}"></i>${esc(x.label)}<b>${x.count}</b></span>`).join("")}</div>

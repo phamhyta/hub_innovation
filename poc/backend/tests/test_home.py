@@ -28,7 +28,7 @@ def test_home_status_summary_and_iooi(seeded_client):
     assert len(groups) == 2 and all(g["total"] == 46 for g in groups.values())
     calc = groups["Tình trạng tính toán (Bảng 1.4)"]["items"]
     assert [(x["label"], x["count"]) for x in calc][0] == ("Đáp ứng yêu cầu tính toán", 33)
-    assert [b["label"] for b in h["iooi"]] == ["Đầu vào", "Đầu ra", "Hiệu quả", "Tác động"]
+    assert [b["label"] for b in h["iooi"]] == ["Đầu vào", "Kết quả", "Hiệu quả", "Tác động"]
     assert [len(b["indicators"]) for b in h["iooi"]] == [2, 10, 5, 29]
     assert all(x["data_status"] for b in h["iooi"] for x in b["indicators"])
 

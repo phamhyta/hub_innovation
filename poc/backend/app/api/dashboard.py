@@ -31,6 +31,11 @@ def series(code: str, geography: str = "Toàn quốc", session: Session = Depend
         raise HTTPException(404, f"Không tìm thấy chỉ tiêu {code}")
     out = indicator_series(session, ind, geography)
     out["readiness"] = readiness_of(session, ind.code)
+    from app.indicator_explain import explain
+
+    main = [s for s in out["series"] if not s["origin"].startswith(("calc:", "crawler:", "external:"))]
+    srcs = list(dict.fromkeys(s["origin_label"] for s in (main or out["series"])))  # bộ 137: nguồn là API thống kê
+    out["explain"] = explain(ind, srcs)
     return out
 
 

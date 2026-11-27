@@ -24,7 +24,6 @@
 </head>
 <body>
 <main>
-  <div class="infobox" id="banner"></div>
   <div class="ctl" id="ctl"></div>
   <div class="table-wrap"><table class="ts">
     <thead><tr><th style="width:84px">Mã</th><th>Chỉ tiêu</th><th class="hide-sm" style="width:90px">Kỳ</th><th class="num" style="width:160px">Giá trị</th><th class="num" style="width:110px" id="chHead">Thay đổi</th><th class="hide-sm" style="width:140px">Xu hướng</th></tr></thead>
@@ -35,7 +34,6 @@
 <script>
 renderHeader("/s137");
 const state = { res: "M", window: 12, change: "pop", q: "", overlap: "" };
-$("banner").innerHTML = `${ic("info")}<span>Số liệu nhận qua adapter API mô phỏng (dữ liệu mẫu ${simBadge()}). Khi có đặc tả API của hệ thống thống kê, adapter được thay thế mà không đổi giao diện.</span>`;
 $("ctl").innerHTML =
   `<input class="field" id="q" type="search" placeholder="Tìm mã hoặc tên chỉ tiêu" aria-label="Tìm chỉ tiêu">` +
   `<span><span class="lab">Trùng 2244</span>${segHtml("ov", [["", "Tất cả"], ["true", "Có"], ["false", "Không"]], "", "Lọc chỉ tiêu trùng 2244")}</span>` +
@@ -58,8 +56,7 @@ async function load() {
   $("rows").innerHTML = d.items.map((x, i) => {
     const l = x.latest;
     const v = !l ? "–" : `${fmt(l.value, 3)}<small>${esc(x.unit || "")}</small>`;
-    const tags = [x.simulated ? simBadge() : "", `<span class="tag">Gộp: ${esc({ sum: "tổng", avg: "trung bình", last: "kỳ cuối" }[x.rule] || x.rule || "–")}</span>`,
-      x.overlap.length ? `<span class="tag" title="Dùng để tính lại chỉ tiêu 2244">Trùng 2244: ${x.overlap.map(esc).join(", ")}</span>` : ""].join("");
+    const tags = [x.simulated ? simBadge() : "",       x.overlap.length && can("analyst") ? `<span class="tag" title="Dùng để tính lại chỉ tiêu 2244">Trùng 2244: ${x.overlap.map(esc).join(", ")}</span>` : ""].join("");
     return `<tr class="click" data-code="${esc(x.code)}"><td><span class="code">${esc(x.code)}</span></td>
       <td><div class="nm">${esc(x.name)}<div class="tags">${tags}</div></div></td>
       <td class="hide-sm small">${l ? esc(l.period) : "–"}</td><td class="num val">${v}${x.ytd != null ? `<div class="small muted">Luỹ kế: ${fmt(x.ytd, 0)}</div>` : ""}</td>
@@ -67,7 +64,7 @@ async function load() {
   }).join("") || `<tr><td colspan="6">${emptyState("Không có chỉ tiêu phù hợp", "search")}</td></tr>`;
   d.items.forEach((x, i) => x.spark.length > 1 && sparkline($("sp" + i), x.spark, { dashed: x.simulated }));
   document.querySelectorAll("tr.click").forEach((tr) => tr.onclick = () => location.href = "/indicator?code=" + encodeURIComponent(tr.dataset.code));
-  $("note").textContent = `${d.items.length} chỉ tiêu.` + (state.change === "ytd" ? " Luỹ kế chỉ áp dụng cho chỉ tiêu có quy tắc gộp tổng; so với cùng kỳ năm trước." : "");
+  $("note").textContent = (state.change === "ytd" ? "Luỹ kế chỉ áp dụng cho chỉ tiêu cộng dồn được." : "");
 }
 load().catch((e) => toast("Không tải được dữ liệu: " + e.message, { type: "err" }));
 </script>

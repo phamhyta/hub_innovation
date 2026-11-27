@@ -52,7 +52,7 @@
       <section><div class="table-wrap"><table class="pt"><thead id="thead"></thead><tbody id="rows"></tbody></table></div></section>
       <section><h2 class="section" style="margin-top:8px">Độ phủ số liệu tỉnh</h2>
         <div class="table-wrap"><table class="cov"><thead><tr><th>Chỉ tiêu</th><th>Tỉnh báo cáo</th><th class="hide-sm">Dùng được</th><th>Vấn đề chính</th></tr></thead><tbody id="cov"></tbody></table></div>
-        <p class="small muted">Nguồn: Báo cáo 2244, bảng độ phủ số liệu tỉnh. Bấm một dòng để xem số liệu chỉ tiêu đó.</p></section>
+        <p class="small muted">Bấm một dòng để xem số liệu của chỉ tiêu.</p></section>
     </div>
   </div>
 </main>
@@ -78,12 +78,12 @@ function render() {
   const unitOf = (rc) => (V[rc] && V[rc].unit) || (I && I.unit) || "";
   if (!I) {
     $("mTitle").textContent = `${data.reported}/${data.total} tỉnh, thành phố đã nộp báo cáo năm 2025`;
-    $("mSub").textContent = "Mỗi ô là một tỉnh, thành phố, đặt theo vị trí địa lý tương đối.";
+    $("mSub").textContent = "";
     $("klg").innerHTML = `<span><i class="ptile rep" style="border-style:solid"></i>Đã nộp</span><span><i class="ptile" style="padding:0"></i>Chưa nộp</span>`;
   } else {
     const n = Object.values(V).filter((x) => x.value != null).length;
     $("mTitle").textContent = `${I.code} – ${I.name}`;
-    $("mSub").textContent = `${n}/${data.total} tỉnh có số liệu, năm ${I.period || "–"}. Ô hiển thị giá trị, không tô màu theo độ lớn.`;
+    $("mSub").textContent = `${n}/${data.total} tỉnh có số liệu · năm ${I.period || "–"}`;
     $("klg").innerHTML = `<span><i class="ptile has" style="padding:0"></i>Có số liệu</span><span><i class="ptile" style="padding:0"></i>Không có số liệu</span>`;
   }
   $("map").classList.toggle("nm2", !I);

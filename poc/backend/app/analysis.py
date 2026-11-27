@@ -31,7 +31,7 @@ from app.report_vi import SCORECARD_DIMENSION, parse_evidence, vi
 
 log = logging.getLogger(__name__)
 
-PILLARS = OrderedDict([("input", "Đầu vào"), ("output", "Đầu ra"), ("efficiency", "Hiệu quả"), ("impact", "Tác động")])
+PILLARS = OrderedDict([("input", "Đầu vào"), ("output", "Kết quả"), ("efficiency", "Hiệu quả"), ("impact", "Tác động")])
 SOURCE_PREFIX = "Báo cáo 2244"
 MIXED_UNIT = "hỗn hợp"
 
@@ -78,7 +78,7 @@ def _m_top_share(subject: str) -> Callable:
 
 def _m_invest(rows):
     a, b = rows[0], rows[1]
-    return f"{_strip_unit(a['category'])} bằng {vnum(a['value'])}% GDP; {_strip_unit(b['category'])} {vnum(b['value'])}%, hai thước đo không cộng dồn"
+    return f"{_strip_unit(a['category'])} bằng {vnum(a['value'])}% GDP; {_strip_unit(b['category'])} {vnum(b['value'])}%"
 
 
 def _m_gerd(rows):
@@ -242,10 +242,17 @@ CHART_SPEC: dict[str, tuple[str, str, list[str], Callable | None]] = {
     "C_DIGITAL_GOV_CHAIN": ("impact", "chain", ["0414", "0418", "0425", "0424", "0415", "0423", "0422"], _m_chain),
     "C_INCLUSION": ("impact", "tiles", ["0408"], _m_inclusion),
     "C_INTL_INDEX": ("impact", "rank", ["0426", "0427", "0428", "0429"], _m_intl),
+    # dữ liệu minh hoạ cho trình diễn (app/demo_extras.py)
+    "D_LP_SECTOR": ("efficiency", "column", ["0303"], None),
+    "D_INTL_LP_RD": ("efficiency", "hbar_facet", ["0303", "0102"], None),
+    "D_DIGITAL_STRUCT": ("impact", "stack", ["0402"], None),
 }
+SIM_FIGURE = "Minh hoạ"
 
 
 def _source(ref: str | None) -> str:
+    if ref == SIM_FIGURE:
+        return "Dữ liệu minh hoạ (giả lập)"
     if not ref:
         return SOURCE_PREFIX
     return f"{SOURCE_PREFIX}, {ref.replace('Fig', 'Hình')}"
@@ -276,7 +283,7 @@ def build_charts(session: Session) -> list[dict]:
             "title": title, "message": message or title, "figure_ref": rs[0].figure_ref, "source": _source(rs[0].figure_ref),
             "unit": units.pop() if len(units) == 1 else (MIXED_UNIT if units else None), "notes": notes,
             "indicators": [{"code": c, "name": names.get(c)} for c in codes if c in names],
-            "available": available, "rows": data,
+            "available": available, "rows": data, "simulated": rs[0].figure_ref == SIM_FIGURE,
         })
     order = {p: i for i, p in enumerate(list(PILLARS) + ["other"])}
     spec_order = {c: i for i, c in enumerate(CHART_SPEC)}
@@ -314,6 +321,12 @@ READINESS_HELP = {
 READINESS_LEVELS = [{"score": 0, "label": "Không đủ"}, {"score": 1, "label": "Một phần"}, {"score": 2, "label": "Đạt"}]
 
 
+def _limit_vi(ind: Indicator) -> str | None:
+    from app.indicator_explain import EXPLAIN, LIMIT_VI
+
+    return (EXPLAIN.get(ind.code) or (None, None, None))[2] or LIMIT_VI.get(ind.code)
+
+
 def build_readiness(session: Session) -> dict:
     inds = session.scalars(select(Indicator).where(Indicator.indicator_set == "2244").order_by(Indicator.code)).all()
     cells: dict[str, dict[str, ReadinessScore]] = {}
@@ -328,7 +341,8 @@ def build_readiness(session: Session) -> dict:
         rows.append({
             "code": i.code, "name": i.name, "name_en": i.name_en, "pillar": i.pillar.value if i.pillar else None,
             "pillar_label": PILLARS.get(i.pillar.value) if i.pillar else None, "data_status": i.data_status,
-            "limitation": i.limitation, "total": sum(scores) if scores else None, "max": 2 * len(dims),
+            "limitation": _limit_vi(i) or i.limitation, "limitation_vi": bool(_limit_vi(i)),
+            "total": sum(scores) if scores else None, "max": 2 * len(dims),
             "cells": [{"dimension": d, "score": c[d].score, "level_vi": c[d].level_vi} if d in c else
                       {"dimension": d, "score": None, "level_vi": None} for d in dims],
         })
@@ -389,7 +403,8 @@ def build_provinces(session: Session, indicator: str | None = None) -> dict:
     return {
         "note": PROVINCE_NOTE,
         "regions": [{"code": r.code, "name": r.name_vi, "name_en": r.name_en, "reported_2025": r.reported_2025,
-                     "indicators_with_value": len({p.indicator_id for p in pts if p.region_code == r.code and p.value is not None}),
+                     "indicators_with_value": len({p.indicator_id for p in pts if p.region_code == r.code and p.value is not None
+                                                   and not p.is_simulated}),
                      "col": TILE_GRID.get(r.code, (None, None))[0], "row": TILE_GRID.get(r.code, (None, None))[1]}
                     for r in regions],
         "reported": sum(1 for r in regions if r.reported_2025), "total": len(regions),

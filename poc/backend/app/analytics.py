@@ -39,6 +39,8 @@ MATRIX_YEARS = 8
 
 
 def origin_rank(origin: str, confidence: str | None = None) -> tuple:
+    if origin == "seed:S_DEMO":  # dữ liệu minh hoạ (app/demo_extras.py): luôn nhường mọi số thật
+        return 99, "Z"
     kind = origin.split(":", 1)[0]
     order = {"seed": -1, "agency": 0, "crawler": 1, "doc": 2, "calc": 3}.get(kind, 9)
     return order, (confidence or "Z")[:1]

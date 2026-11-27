@@ -17,7 +17,7 @@ PAGES = {"": "dashboard.html", "registry": "index.html", "indicator": "indicator
          "connectors": "connectors.html", "review": "review.html", "cases": "cases.html", "case": "case.html",
          "report": "report.html", "insights": "insights.html", "s2244": "s2244.html", "s137": "s137.html",
          "compare": "compare.html", "reconcile": "reconcile.html",
-         "analysis": "analysis.html", "scorecard": "scorecard.html", "readiness": "readiness.html", "provinces": "provinces.html",
+         "analysis": "analysis.html", "readiness": "readiness.html", "provinces": "provinces.html",
          "login": "login.html", "admin": "admin.html", "audit": "audit.html"}
 # Trang cần đăng nhập (vai trò tối thiểu). Trang không có trong danh sách: Public xem được.
 PAGE_ROLE = {"registry": "analyst", "compare": "analyst", "cases": "analyst", "case": "analyst", "insights": "analyst",

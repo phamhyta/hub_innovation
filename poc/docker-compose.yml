@@ -36,8 +36,14 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-hub}:${POSTGRES_PASSWORD:-hub_dev_password}@db:5432/${POSTGRES_DB:-innovation_hub}
       WORKBOOK_PATH: /data/raw/indicator_survey.xlsx
       TEMPLATES_DIR: /templates
+      SEED_PATH: /data/seed/seed_data_2244.xlsx
       STORAGE_DIR: /data/storage        # snapshot crawl + file upload (MinIO thay thế ở bản sau)
       ENABLE_SCHEDULER: "true"          # connector chạy định kỳ 3h sáng thứ Hai
+      # đăng nhập (đặt trong poc/.env, xem poc/.env.example); để trống = tắt tài khoản
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ANALYST_PASSWORD: ${ANALYST_PASSWORD:-}
+      DEMO_MODE: ${DEMO_MODE:-false}
     volumes:
       - ./data:/data
       - ./templates:/templates

@@ -17,7 +17,7 @@ router = APIRouter(prefix="/api", tags=["series"])
 
 RES = "^(M|Q|Y)$"
 SETS = {"2244", "137"}
-PILLAR_LABEL = {"input": "Đầu vào", "output": "Đầu ra", "efficiency": "Hiệu quả", "impact": "Tác động"}
+PILLAR_LABEL = {"input": "Đầu vào", "output": "Kết quả", "efficiency": "Hiệu quả", "impact": "Tác động"}
 
 
 def _get(session: Session, code: str) -> Indicator:

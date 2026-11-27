@@ -41,7 +41,7 @@ def period_type_of(period: str) -> str:
 
 def is_simulated_origin(origin: str) -> bool:
     """Nguồn giả lập: file mẫu của đơn vị ghi '(giả lập)', hoặc dữ liệu minh hoạ trong file seed."""
-    return "giả lập" in origin.lower() or origin == "seed:S_SIM"
+    return "giả lập" in origin.lower() or origin in ("seed:S_SIM", "seed:S_DEMO")
 
 
 @dataclass

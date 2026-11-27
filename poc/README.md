@@ -54,9 +54,16 @@ Yêu cầu: [uv](https://docs.astral.sh/uv/). Cách nhanh nhất – dựng toà
 
 ```bash
 cd poc/backend
+cp .env.example .env                                  # cấu hình: tài khoản đăng nhập, khoá phiên…
 uv run python -m scripts.reset_demo --yes             # thêm --offline nếu không có Internet
 uv run uvicorn app.main:app --port 8000
 ```
+
+Tài khoản trong `.env.example`:
+- `admin` / `admin-demo-2244`: Quản trị dữ liệu;
+- `analyst` / `analyst-demo-2244`: Chuyên viên phân tích.
+
+Người xem không cần đăng nhập. Không có `.env` thì đăng nhập bị tắt. Mọi biến cấu hình và giá trị mặc định có trong `poc/backend/.env.example`.
 
 > Khi cấu trúc CSDL thay đổi (ví dụ sau GĐ 1 của kế hoạch v2), server dừng với thông báo "CSDL được tạo từ phiên bản cũ…". Chạy lại lệnh `reset_demo` ở trên.
 
@@ -82,13 +89,21 @@ uv run --group dev pytest -q
 
 ```bash
 cd poc
+cp .env.example .env        # mật khẩu Postgres/MinIO, tài khoản đăng nhập
 docker compose up --build
 ```
 
 - Ứng dụng: http://localhost:8000 · API docs: http://localhost:8000/docs
 - Trong Docker, connector tự chạy 3h sáng thứ Hai (`ENABLE_SCHEDULER=true`).
-- Mật khẩu trong compose là giá trị dev mặc định; đổi qua biến môi trường / file `.env` khi triển khai thật.
+- Mật khẩu trong compose là giá trị dev mặc định; đặt giá trị thật trong `poc/.env` (mẫu: `poc/.env.example`).
 - ⚠️ Chưa chạy thử được bằng Docker trên máy dev (Docker Desktop đang tắt) – mới kiểm chứng với SQLite.
+
+### Triển khai Vercel
+
+Đặt biến môi trường trong Vercel (Project → Settings → Environment Variables):
+- Không đặt gì: chạy bản demo (CSDL `poc/deploy/demo.db` chép sang `/tmp`). `DEMO_MODE` tự bật, có nút "Xem với vai trò…".
+- Muốn bắt buộc đăng nhập: đặt `DEMO_MODE=false`, `SESSION_SECRET`, `ADMIN_PASSWORD`, `ANALYST_PASSWORD`.
+- Muốn lưu dữ liệu thật: thêm `DATABASE_URL` (Postgres).
 
 ## Luồng dữ liệu
 
@@ -247,26 +262,14 @@ Connector (7 nguồn) ──► snapshot nguồn ──► parse ──► kiể
 
 Kết luận đánh giá và khuyến nghị cho MVP: xem [docs/PoC_Evaluation.md](docs/PoC_Evaluation.md).
 
-## Giao diện mới & video giới thiệu
+## Giao diện mới
 
 - Giao diện đã chuyển sang design system "tech-art, ít chữ" theo [UI_Redesign_Plan.md](../UI_Redesign_Plan.md):
   - sidebar 3 nhóm, tìm kiếm `Ctrl K`, icon SVG thống nhất;
   - hộp thoại thay `prompt()`; Hàng chờ duyệt có panel chi tiết, thao tác hàng loạt, phím tắt `J/K/X/A/R` và **Hoàn tác** (đưa số liệu về chờ duyệt, có ghi nhật ký);
   - không tràn ngang trên điện thoại (375px).
 - Bản mẫu thiết kế: [docs/ui-mockup/index.html](docs/ui-mockup/index.html).
-- **Video giới thiệu (~1 phút 16 giây, kiểu website promo, có thuyết minh):** [docs/demo-video/index.html](docs/demo-video/index.html).
-  - Không nhắc tới số hiệu quyết định trên hình hay trong lời đọc.
-  - Nội dung: ảnh chụp giao diện thật (`img/p_*.webp`) trong khung laptop, cửa sổ trình duyệt, điện thoại; tường ảnh 3D; chuyển cảnh liền mạch. Chữ trên hình chỉ còn tiêu đề ngắn, phần giải thích do lời thuyết minh đảm nhận.
-  - Không có thanh tiến trình, không đánh số cảnh. Thanh điều khiển chỉ hiện khi rê chuột hoặc khi dừng.
-  - Mở đầu bằng 3 cảnh hiện trạng dùng số liệu thật của Cục: số liệu rời rạc; cùng chỉ tiêu nhưng hai con số (0101: 2.260.019 ↔ 2.499.736, 12 chỉ tiêu lệch); thiếu và chậm (18/34 tỉnh, 15/46 chỉ tiêu thiếu thông tin).
-  - Âm thanh `audio/thuyetminh.m4a` (dài đúng bằng video):
-    - Lời thuyết minh kể chuyện liền mạch (vấn đề → giải pháp → lợi ích), bổ sung cho chữ trên hình chứ không đọc lại. Giọng AI tiếng Việt Microsoft HoaiMy, tạo bằng `edge-tts`, nhanh hơn mặc định 12%. Mỗi cảnh chuyển đúng lúc lời nói tới ý đó, theo mốc thời gian từng từ do `edge-tts` trả về.
-    - Nhạc nền tự tổng hợp, 120 nhịp/phút: mở đầu nhẹ, phần hiện trạng dồn dần, bùng lên đúng lúc vào phần giải pháp. Nhạc tự nhỏ đi khi có lời.
-    - Hình bám theo đồng hồ của tiếng nên không lệch. Video mở ra ở trạng thái dừng và chờ bấm nút phát, vì trình duyệt chặn tự phát khi có tiếng (`?autoplay` để thử tự phát).
-  - Video nền trong `vid/` (`paperwork.mp4`, `stress.mp4`, `hanoi.mp4`; 720p, không tiếng): clip miễn phí từ Pexels (8478951, 6100900, 32934303), giấy phép Pexels không bắt buộc ghi công. Thiếu tệp thì tự ẩn.
-  - Mở bằng trình duyệt, không cần server. Font Montserrat tải từ Google Fonts; không có Internet thì dùng font hệ thống.
-  - Phím: `Space` phát/dừng, `←/→` chuyển cảnh, `M` tắt/bật tiếng, `F` toàn màn hình. Muốn ra file MP4 thì quay màn hình khi phát toàn màn hình.
-  - Khi giao diện đổi, chụp lại ảnh bằng headless Chrome ở độ rộng 1440px rồi chuyển sang `.webp`.
+- Video giới thiệu được quản lý riêng, không nằm trong repo này.
 
 ## Kế hoạch v2 – GĐ 1: dữ liệu chuẩn của Cục
 
@@ -361,7 +364,7 @@ Theo [PoC_Plan_v2_CSIRO2244.md](../PoC_Plan_v2_CSIRO2244.md). Số liệu 46 ch�
   - cookie `hub_ui` chỉ để giao diện hiện đúng menu; máy chủ không dùng cookie này để phân quyền;
   - người duyệt / người sửa lấy từ phiên đăng nhập; tên do trình duyệt gửi lên bị bỏ qua;
   - trang cần quyền chuyển về `/login?next=…`.
-- **Cấu hình** (`poc/backend/.env.example`):
+- **Cấu hình** (`poc/backend/.env.example`; Docker: `poc/.env.example`):
   - `SESSION_SECRET`;
   - `ADMIN_PASSWORD` / `ANALYST_PASSWORD` (tài khoản `admin`, `analyst`; để trống = tắt);
   - `DEMO_MODE`. Ở chế độ demo có nút "Xem với vai trò…" để chuyển vai trò không cần mật khẩu. Bản Vercel tự bật khi không có `DATABASE_URL`.
@@ -376,3 +379,70 @@ Theo [PoC_Plan_v2_CSIRO2244.md](../PoC_Plan_v2_CSIRO2244.md). Số liệu 46 ch�
   - sửa giá trị thiếu lý do trả 422;
   - kiểm tra đủ các trường lưu vết.
 - Bảng mới `audit_events` được tạo tự động khi khởi động, không cần `reset_demo`.
+
+## Gọn giao diện (tập trung vào phần chính)
+
+Nguyên tắc: mỗi thông tin chỉ hiện ở một chỗ, bỏ chữ không cần thiết.
+
+- **Tổng quan:**
+  - bỏ hình minh hoạ, 4 ô vai trò, khung I-O-O-I (đã có ở Chỉ tiêu 2244), xếp hạng quốc tế (đã có ở Phân tích), ma trận chỉ tiêu × năm và tiến độ theo cơ quan;
+  - còn: 8 chỉ số chính (nút xem thêm), tình trạng dữ liệu, phát hiện chính kèm mức bằng chứng.
+- **Trang Đánh giá tổng hợp** gộp vào "Phát hiện chính" ở Tổng quan; bỏ khỏi menu.
+- **Sẵn sàng dữ liệu:** bỏ hai thanh trạng thái (đã có ở Tổng quan).
+- **Chi tiết chỉ tiêu:**
+  - bỏ biểu đồ "Chuỗi theo phân tổ và nguồn" (trùng "Diễn biến theo kỳ" và trang So sánh);
+  - bỏ các thẻ trống hoặc trùng, bảng theo quý (đã có trong Diễn biến), tên tiếng Anh, nhãn nội bộ (độ tin cậy, MVP);
+  - số liệu đối chiếu thu gọn.
+- **Phân tích:** ẩn 2 biểu đồ lặp số liệu (C_INVEST_HEADLINE, C_EFFICIENCY); API vẫn trả đủ 21.
+- **Toàn trang:**
+  - tiêu đề trang chỉ còn tên trang, bỏ dòng mô tả và đường dẫn phân cấp;
+  - bỏ các chú thích lặp lại thông tin đã có trong bảng;
+  - nhãn "Trùng 137/2244" chỉ hiện với người đăng nhập;
+  - "Tài liệu API" chỉ hiện với Admin.
+
+## Chỉnh sửa theo góp ý demo (26/11/2026, chuẩn bị hội thảo 04/12)
+
+Theo file `Gop_y_chi_tiet_demo_QD2244.docx`.
+
+- **Dữ liệu minh hoạ** (`app/demo_extras.py`, chạy `uv run python -m scripts.demo_extras`; `reset_demo` tự chạy). Thêm:
+  - số năm 2021–2025 cho các năm còn thiếu, không ghi đè số thật;
+  - mục tiêu 0402: 30% năm 2030;
+  - lịch sử 2021–2024 cho 0421, 0422 (năm 2025 giữ trạng thái của Cục);
+  - tỷ trọng kinh tế số theo 12 tỉnh;
+  - 3 biểu đồ `D_*`: năng suất theo khu vực, so sánh quốc tế (NSLĐ PPP, R&D), cơ cấu kinh tế số lõi/số hoá.
+
+  Mọi số đều có `is_simulated = True`, nguồn hiển thị là "Dữ liệu minh hoạ". Nhập lại file seed không xoá phần này. `poc/deploy/demo.db` đã được cập nhật.
+  - Năm đã có dòng của Cục, kể cả trạng thái dạng chữ như "Chưa tính được", được giữ nguyên. Vì vậy 0302, 0304, 0305 vẫn hiện trạng thái.
+  - Nguồn minh hoạ xếp ưu tiên thấp nhất (`origin_rank`), nên số thật nhập sau luôn thay thế số minh hoạ.
+- **Trang Tổng quan:**
+  - tiêu đề mới;
+  - thanh "Tổng quan quốc gia" có bộ chọn năm;
+  - 6 thẻ chính: 0303, 0301, 0402 (kèm mục tiêu), 0423, 0416, 0302;
+  - 3 điểm nhấn dẫn tới chuyên đề;
+  - khung 4 nhóm Đầu vào → Kết quả → Hiệu quả → Tác động, mỗi nhóm mở danh mục đã lọc;
+  - chỉ tiêu nguồn lực và kết quả;
+  - mức độ sẵn sàng dữ liệu.
+- **Menu:**
+  - Tổng quan · Chỉ tiêu QĐ 2244 · Phân tích chuyên đề · Chỉ tiêu thống kê;
+  - nhóm "Địa phương & chất lượng dữ liệu";
+  - nhóm "Nội bộ – cán bộ Bộ".
+
+  Mỗi trang công khai có một dòng mô tả chức năng. Nhóm "Đầu ra" đổi tên thành "Kết quả".
+- **Trang chi tiết chỉ tiêu:**
+  - giá trị lớn, chọn năm, so với năm trước;
+  - biểu đồ theo năm (số minh hoạ vẽ nét đứt, điểm rỗng);
+  - 3 ô: đo lường gì / vì sao quan trọng / nguồn và giới hạn (`app/indicator_explain.py`);
+  - "Tiến độ thực hiện mục tiêu" (`#muc-tieu`) cho chỉ tiêu có mục tiêu;
+  - số theo quý/tháng chỉ hiện khi có chuỗi;
+  - nút "Quay lại" giữ bộ lọc.
+- **Danh mục 2244:**
+  - mặc định theo năm;
+  - lọc theo nhóm (`?group=`), mã/tên, trạng thái;
+  - bộ lọc lưu trên URL.
+- **Phân tích chuyên đề:**
+  - 4 tab theo câu hỏi chính sách: năng suất, tri thức và ứng dụng, kinh tế số, lợi ích phát triển;
+  - mỗi tab có nhận định, biểu đồ, liên kết chỉ tiêu, so sánh quốc tế;
+  - tab "Tất cả biểu đồ" giữ cách xem cũ;
+  - bỏ biểu đồ dạng phễu.
+- **Mức độ sẵn sàng dữ liệu:** đổi nhãn và ghi rõ không phản ánh hiệu quả chính sách. Bấm ô để mở chỉ tiêu.
+- **Giao diện:** nền sáng, một màu chủ đạo, bỏ gradient, chữ 16px. Tooltip biểu đồ có thêm nguồn.

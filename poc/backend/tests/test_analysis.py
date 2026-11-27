@@ -9,7 +9,7 @@ from app.models import ChartSeries, ScorecardRow
 def test_charts_api_has_all_21_with_source_and_unit(seeded_client):
     d = seeded_client.get("/api/charts").json()
     ids = {c["chart_id"] for c in d["items"]}
-    assert d["count"] == 21 and ids == set(CHART_SPEC)
+    assert d["count"] == 21 and ids == {k for k in CHART_SPEC if not k.startswith("D_")}  # D_*: minh hoạ, xem test_demo_extras
     for c in d["items"]:
         assert c["figure_ref"], c["chart_id"]
         assert c["unit"], c["chart_id"]
@@ -110,6 +110,6 @@ def test_provinces_no_ranking_and_tile_map(seeded_client):
 
 
 def test_new_pages_served(seeded_client):
-    for page in ("analysis", "scorecard", "readiness", "provinces"):
+    for page in ("analysis", "readiness", "provinces"):
         r = seeded_client.get(f"/{page}")
         assert r.status_code == 200 and "<main" in r.text, page
