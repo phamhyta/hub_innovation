@@ -39,6 +39,20 @@
   .hc .go { font-size: 14px; font-weight: 600; color: var(--primary); }
   .hc .code { font-size: 11px; }
   .hc .tg { font-size: 12.5px; color: var(--text-2); }
+  .hc .why { font-size: 13px; color: var(--text-3); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  /* tiến độ mục tiêu quốc gia (Bảng 0.1 của báo cáo) */
+  .tgt-tbl td, .tgt-tbl th { vertical-align: top; }
+  .tgt-tbl tr.click { cursor: pointer; }
+  .tgt-tbl tr.click:hover td { background: var(--surface-2); }
+  .tgt-tbl .t { font-weight: 600; }
+  .tgt-tbl .imp { font-size: 13px; color: var(--text-3); margin-top: 2px; }
+  .chip { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); }
+  .chip.est { background: var(--info-soft); color: var(--info); }
+  .chip.warn { background: var(--warn-soft); color: var(--warn); }
+  .chip.err { background: var(--err-soft); color: var(--err); }
+  .chip.none { background: var(--surface-2); color: var(--text-3); }
 
   /* điểm nhấn phân tích */
   .hl3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -109,6 +123,9 @@
     <div class="card"><div class="skel" style="height:150px"></div></div><div class="card"><div class="skel" style="height:150px"></div></div><div class="card"><div class="skel" style="height:150px"></div></div>
   </div>
 
+  <div class="sec-head"><h2 class="section">Tiến độ mục tiêu quốc gia</h2><span class="small muted">Theo Báo cáo quốc gia 2244 (27/11/2026), Bảng 0.1</span></div>
+  <div class="table-wrap"><table class="tgt-tbl"><thead><tr><th>Mục tiêu</th><th class="hide-sm" style="width:170px">Văn bản</th><th style="width:230px">Kết quả 2025</th><th style="width:140px">Trạng thái</th></tr></thead><tbody id="tgts"></tbody></table></div>
+
   <div class="sec-head"><h2 class="section">Điểm nhấn phân tích</h2><a href="/analysis">Phân tích chuyên đề ›</a></div>
   <div class="hl3" id="hls"></div>
 
@@ -142,11 +159,13 @@ function renderHeads(year) {
     const p = c.points.find((x) => x.year === year);
     const val = p ? `${fmt(p.value, 2)}<small>${esc(unitText(c.unit))}</small>` : "";
     const badge = p ? (p.simulated ? simBadge() : dataStatus(p.data_status === "simulated" ? null : c.data_status)) : dataStatus(c.data_status);
-    const tgt = c.target ? `<span class="tg">Mục tiêu ${fmt(c.target.value)}${esc(unitText(c.unit))} năm ${c.target.year}</span>` : "";
-    return `<a class="card hc hcard" href="${esc(c.link)}" title="${esc(c.code + " – " + c.name)}">
+    const tgt = (c.targets || []).length ? `<span class="tg">${c.targets.map((t) => t.year ? `Mục tiêu ${fmt(t.value)}${esc(unitText(t.unit === "% GDP" ? "%" : t.unit))} (${t.year})` : `Cần ${fmt(t.value)}${esc(unitText(t.unit))} cho GDP +10%`).join(" · ")}</span>`
+      : c.target ? `<span class="tg">Mục tiêu ${fmt(c.target.value)}${esc(unitText(c.unit))} năm ${c.target.year}</span>` : "";
+    return `<a class="card hc hcard" href="${esc(c.link)}" title="${esc([c.code + " – " + c.name, c.measures, c.why].filter(Boolean).join("\n"))}">
       <span class="t">${esc(c.title)}</span>
       <span class="v ${p ? "" : "na"}">${p ? val : c.code === "0302" ? "Chưa có kết quả" : "Chưa có số liệu năm " + esc(year)}</span>
       <span class="meta">${p ? `Năm ${esc(year)}` : ""} ${badge} ${tgt}</span>
+      ${c.why ? `<span class="why">${esc(c.why)}</span>` : ""}
       <span class="foot"><span><span class="go">${esc(c.link_label)} ›</span><br><span class="code">${esc(c.code)}</span></span><span id="hs${i}" aria-hidden="true"></span></span>
     </a>`;
   }).join("");
@@ -165,6 +184,14 @@ function render(h) {
   if (saved && years.includes(saved)) $("year").value = saved;
   $("year").onchange = () => { history.replaceState(null, "", `?year=${$("year").value}`); renderHeads($("year").value); };
   if (years.length) renderHeads($("year").value); else $("heads").innerHTML = emptyState("Chưa nhập số liệu của Cục", "inbox");
+
+  $("tgts").innerHTML = (h.targets || []).map((t) => `<tr class="click" data-code="${esc(t.code)}" title="Mở chỉ tiêu ${esc(t.code)}">
+      <td><div class="t">${esc(t.target)}</div><div class="imp">${esc(t.implication || "")}</div></td>
+      <td class="hide-sm small">${esc(t.source || "")}${t.year ? ` · ${t.year}` : ""}</td>
+      <td class="small"><span class="code">${esc(t.code)}</span> ${esc(t.result || "")}</td>
+      <td><span class="chip ${esc(t.tone)}">${esc(t.status_vi || t.status || "")}</span></td></tr>`).join("")
+    || `<tr><td colspan="4" class="muted">Chưa có bảng mục tiêu.</td></tr>`;
+  $("tgts").querySelectorAll("tr[data-code]").forEach((tr) => tr.onclick = () => location.href = "/indicator?code=" + encodeURIComponent(tr.dataset.code) + "#muc-tieu");
 
   $("hls").innerHTML = h.highlights.map((x) => `<a class="card hl" href="/analysis?tab=${esc(x.key)}">
       <h3>${esc(x.title)}</h3><p>${esc(x.text)}</p><span class="go">Mở chuyên đề ›</span></a>`).join("");

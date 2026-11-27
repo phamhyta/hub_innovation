@@ -35,7 +35,10 @@ def series(code: str, geography: str = "Toàn quốc", session: Session = Depend
 
     main = [s for s in out["series"] if not s["origin"].startswith(("calc:", "crawler:", "external:"))]
     srcs = list(dict.fromkeys(s["origin_label"] for s in (main or out["series"])))  # bộ 137: nguồn là API thống kê
-    out["explain"] = explain(ind, srcs)
+    from app.home import cards_by_code, targets_of
+
+    out["explain"] = explain(ind, srcs, cards_by_code(session).get(ind.code))
+    out["targets"] = targets_of(session, ind.code)
     return out
 
 

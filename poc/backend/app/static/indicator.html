@@ -67,6 +67,8 @@
   .tgt .tiles .l { font-size: 13px; color: var(--text-3); }
   .tgt .tiles .v { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .tgt .tiles .v small { font-size: 14px; color: var(--text-3); font-weight: 600; margin-left: 3px; }
+  .tgt .tgl { display: grid; gap: 8px; margin: 0 0 12px; font-size: 14px; }
+  .tgt .tgl .dq { margin-right: 6px; }
   .tgt .src { font-size: 13px; color: var(--text-3); display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; } details.refs > summary { cursor: pointer; font-weight: 600; font-size: 14px; color: var(--text-2); }
 </style>
 </head>
@@ -147,28 +149,39 @@ function renderValue(sel) {
   $("yNote").textContent = annual.some((q) => q.simulated) ? "Nét đứt, điểm rỗng: năm thiếu số liệu được bổ sung số minh hoạ (giả lập) phục vụ trình diễn." : "";
 }
 
-// tiến độ mục tiêu (góp ý demo 5.1): kết quả hiện tại · mục tiêu · khoảng cách; đường lịch sử + mốc mục tiêu
+// tiến độ mục tiêu (góp ý demo 5.1): theo bảng mục tiêu quốc gia của báo cáo 2244 (Bảng 0.1, bản 27/11)
+const TONE = { ok: "ok", est: "est", warn: "warn", err: "prov", none: "none" };
 function renderTarget() {
   const box = $("muc-tieu");
+  const tgs = (data && data.targets) || [];
   // mục tiêu quốc gia chỉ so với số toàn quốc (không áp cho tỉnh)
-  if (ind.target_value == null || !annual.length || ($("geo").value && $("geo").value !== "Toàn quốc")) { box.hidden = true; return; }
-  const unit = yts.unit || ind.unit || "", last = annual[annual.length - 1], ty = String(ind.target_year || "");
-  const gap = ind.target_value - last.value;
+  if (!tgs.length || !annual.length || ($("geo").value && $("geo").value !== "Toàn quốc")) { box.hidden = true; return; }
+  const unit = yts.unit || ind.unit || "", last = annual[annual.length - 1], prev = annual[annual.length - 2];
+  const level = tgs.filter((t) => t.kind === "level" && t.value != null), growth = tgs.filter((t) => t.kind === "growth");
+  const pp = isPct(unit) ? "điểm %" : unit;
+  const tiles = [`<div><div class="l">Kết quả hiện tại (${esc(last.period)})</div><div class="v">${fmt(last.value, 2)}<small>${esc(unit)}</small></div></div>`]
+    .concat(level.map((t) => `<div><div class="l">${t.year ? `Mục tiêu ${t.year}` : "Mức cần đạt"} · ${esc(t.source || "")}</div>
+      <div class="v">${fmt(t.value)}<small>${esc(t.unit || unit)}</small></div>
+      <div class="small muted">${t.unit && !/^%( GDP)?$/.test(t.unit) && t.unit !== unit ? "" : `Khoảng cách: ${fmt(t.value - last.value, 2)} ${esc(pp)}`}</div></div>`))
+    .concat(growth.map((t) => `<div><div class="l">Mục tiêu tăng/năm · ${esc(t.source || "")}</div>
+      <div class="v">${fmt(t.value)}<small>%/năm</small></div>
+      <div class="small muted">${prev ? `Năm ${esc(last.period)} tăng ${fmt((last.value / prev.value - 1) * 100, 1)}%` : ""}</div></div>`));
   box.hidden = false;
   box.innerHTML = `<h3 style="margin:0;font-size:16px">Tiến độ thực hiện mục tiêu · Chỉ tiêu ${esc(code)}</h3>
-    <div class="tiles">
-      <div><div class="l">Kết quả hiện tại (${esc(last.period)})</div><div class="v">${fmt(last.value, 2)}<small>${esc(unit)}</small></div></div>
-      <div><div class="l">Mục tiêu quốc gia</div><div class="v">${fmt(ind.target_value)}<small>${esc(unit)}${ty ? " năm " + esc(ty) : ""}</small></div></div>
-      <div><div class="l">Khoảng cách tới mục tiêu</div><div class="v">${fmt(gap, 2)}<small>${isPct(unit) ? "điểm %" : esc(unit)}</small></div></div>
-    </div>
+    <div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${tiles.join("")}</div>
+    <div class="tgl">${tgs.map((t) => `<div><span class="dq dq-${TONE[t.tone] || "none"}">${esc(t.status_vi || t.status || "")}</span>
+      <b>${esc(t.target)}</b>${t.result ? ` · Kết quả 2025: ${esc(t.result)}` : ""}<div class="small muted">${esc(t.implication || "")}</div></div>`).join("")}</div>
     <div id="tgChart"></div>
-    <div class="src"><span>Nguồn mục tiêu: Nghị quyết 57-NQ/TW</span><span>Mốc chính sách, không phải dự báo</span><span>Đường nét đứt: kịch bản minh hoạ tốc độ cần đạt</span>${simBadge()}</div>`;
-  const yrs = []; if (ty) for (let y = +last.period + 1; y <= +ty; y++) yrs.push(String(y));
-  const path = yrs.length ? [{ x: last.period, y: last.value }, ...yrs.map((y, i) => ({ x: y, y: last.value + gap * (i + 1) / yrs.length }))] : [];
-  lineChart($("tgChart"), { unit, height: 240, source: "Lịch sử: số liệu của Cục; mục tiêu: Nghị quyết 57-NQ/TW",
-    series: [{ name: "Số liệu lịch sử", points: annual.map((q) => ({ x: q.period, y: q.value, unit, sim: q.simulated })) },
-             ...(path.length ? [{ name: "Kịch bản minh hoạ", dashed: true, points: path.map((q) => ({ ...q, unit })) }] : [])],
-    ...(ty ? { marker: { x: ty, y: ind.target_value, label: `Mục tiêu ${ty}` } } : { target: ind.target_value }) });
+    <div class="src"><span>Nguồn: Báo cáo quốc gia 2244 (27/11/2026), Bảng 0.1</span><span>Mốc chính sách, không phải dự báo</span><span>Đường chấm: kéo dài theo nhịp bình quân của chuỗi số liệu (minh hoạ)</span></div>`;
+  const marks = level.filter((t) => t.year && (!t.unit || t.unit === unit || (isPct(unit) && isPct(t.unit))))
+    .map((t) => ({ x: String(t.year), y: t.value, label: `Mục tiêu ${t.year}: ${fmt(t.value)}` }));
+  const series = [{ name: "Số liệu", points: annual.map((q) => ({ x: q.period, y: q.value, unit, sim: q.simulated })) }];
+  if (marks.length && annual.length > 1) {
+    const first = annual[0], pace = (last.value - first.value) / (+last.period - +first.period), endY = Math.max(...marks.map((m) => +m.x)), pts = [];
+    for (let y = +last.period; y <= endY; y++) pts.push({ x: String(y), y: last.value + pace * (y - +last.period), unit });
+    series.push({ name: `Theo nhịp ${first.period}–${last.period}`, dashed: true, points: pts });
+  }
+  lineChart($("tgChart"), { unit, height: 240, source: "Số liệu của Cục; mục tiêu: Báo cáo quốc gia 2244, Bảng 0.1", series, marker: marks });
   if (location.hash === "#muc-tieu" && !scrolledToTarget) { scrolledToTarget = true; box.scrollIntoView(); }
 }
 
@@ -200,7 +213,7 @@ async function load(geo) {
   if (annual.some((p) => p.simulated) && !srcs.includes("Dữ liệu minh hoạ")) srcs.push("Dữ liệu minh hoạ (năm thiếu số liệu)");
   $("ex3").innerHTML = `
     <section class="card"><h3>Chỉ tiêu đo lường gì?</h3><p>${esc(x.what || ind.name)}</p></section>
-    <section class="card"><h3>Vì sao quan trọng?</h3><p>${esc(x.why || "")}</p></section>
+    <section class="card"><h3>Vì sao quan trọng?</h3><p>${esc(x.why || "")}</p>${x.from_report ? '<p class="small muted">Theo Báo cáo quốc gia 2244 (27/11/2026), mục 0.3.</p>' : ""}</section>
     <section class="card"><h3>Nguồn và giới hạn dữ liệu</h3>
       <p><b>Nguồn:</b> ${esc(srcs.join("; ") || "–")}${(x.agencies || []).length ? ` · Chủ trì: ${esc(x.agencies.join(", "))}` : ""}</p>
       ${x.limit ? `<p><b>Giới hạn:</b> ${esc(x.limit)}</p>` : x.limit_original ? `<p><b>Giới hạn:</b> <span lang="en">${esc(x.limit_original)}</span></p>` : ""}

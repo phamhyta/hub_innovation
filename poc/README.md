@@ -446,3 +446,25 @@ Theo file `Gop_y_chi_tiet_demo_QD2244.docx`.
   - bỏ biểu đồ dạng phễu.
 - **Mức độ sẵn sàng dữ liệu:** đổi nhãn và ghi rõ không phản ánh hiệu quả chính sách. Bấm ô để mở chỉ tiêu.
 - **Giao diện:** nền sáng, một màu chủ đạo, bỏ gradient, chữ 16px. Tooltip biểu đồ có thêm nguồn.
+
+## Cập nhật theo báo cáo quốc gia 2244 bản 27/11/2026
+
+- **Seed mới** (`data/seed/seed_data_2244.xlsx`, dựng từ `CSIRO_Technology_STID_Report.docx`):
+  - số năm 2021–2025 thật cho 0201–0203, 0209–0210, 0301, 0303 (cả theo khu vực kinh tế và khu vực sở hữu), 0402 (kèm cơ cấu và 6 tỉnh), 0406, 0423, 0424, 0429;
+  - 57 biểu đồ theo hình của báo cáo.
+- **Bảng mới:**
+  - `national_targets` (Bảng 0.1, 12 mục tiêu có trạng thái);
+  - `dashboard_cards` (mục 0.3: đo lường gì / vì sao quan trọng);
+  - `report_findings` (9 phát hiện).
+
+  API mới: `/api/targets`, `/api/findings`; `/api/indicators/{code}/series` có thêm `targets`.
+- **Trang Tổng quan:**
+  - thêm khối "Tiến độ mục tiêu quốc gia";
+  - thẻ chính có lời giải thích của báo cáo;
+  - 3 điểm nhấn lấy từ phát hiện 1, 3, 6.
+- **Trang chỉ tiêu:**
+  - 3 ô giải thích dùng văn bản báo cáo; phần giới hạn dịch từ Phụ lục A bản mới;
+  - tiến độ mục tiêu nhiều mốc (vd. 0402: 14,5% năm 2026 và 30% năm 2030), đường chấm theo nhịp bình quân như Hình 3.6.
+- **Phân tích chuyên đề:** nhận định lấy từ 9 phát hiện; biểu đồ là số thật của báo cáo.
+- **Dữ liệu minh hoạ** (`app/demo_extras.py`): chỉ còn các năm báo cáo không có số (0207, 0208, 0209 năm 2021–2022, 0407, 0408, 0415, 0416, 0418, 0420).
+- **Nguồn** `seed:S_RPT2` ("Báo cáo 2244 (27/11)") đứng trước `S_RPT` (15/09) và Excel của Cục.

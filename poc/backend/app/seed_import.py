@@ -39,12 +39,16 @@ from app.models import (
     ScorecardRow,
     Source,
     StatusSummary,
+    NationalTarget,
+    DashboardCard,
+    ReportFinding,
 )
 
 TOTAL = "Tổng số"  # phân tổ của giá trị tổng (dòng không có breakdown trong file)
 SEED_PREFIX = "seed:"
 
 SOURCE_LABEL = {
+    "S_RPT2": "Báo cáo quốc gia 2244 (bản 27/11/2026)",
     "S_RPT": "Báo cáo phân tích 2244 (bản 15/09)",
     "S_XLS": "Bảng kết quả 46 chỉ tiêu của Cục (01/9/2026)",
     "S_SURVEY": "Khảo sát phương án thu thập",
@@ -75,11 +79,18 @@ REQUIRED: dict[str, set[str]] = {
     "scorecard": {"dimension", "diagnosis", "evidence_status", "policy_implication"},
     "mapping_2244_137": {"indicator_2244", "indicator_137", "relation", "rule", "is_simulated"},
 }
+# Sheet tuỳ chọn (từ bản báo cáo 27/11); file cũ không có thì bỏ qua
+OPTIONAL: dict[str, set[str]] = {
+    "targets": {"indicator_code", "target_vi", "value", "unit", "kind", "year", "status"},
+    "dashboard_cards": {"indicator_code", "title", "measures_vi", "why_vi"},
+    "findings": {"no", "title_vi", "evidence_vi", "meaning_vi"},
+}
 
 # Tên chiều chất lượng trong file bị mất dấu cách → chuẩn hoá
 DIMENSION_FIX = {
     "Time-seriesdepth": "Time-series depth",
     "Independentvalidation": "Independent validation",
+    "Sourcetraceability": "Source traceability",
     "Internationalcomparability": "International comparability",
 }
 
@@ -124,6 +135,16 @@ def read_workbook(path: Path) -> dict[str, list[dict]]:
         out: dict[str, list[dict]] = {}
         problems = []
         for name, cols in REQUIRED.items():
+            rows = list(wb[name].iter_rows(values_only=True))
+            header = [str(h).strip() if h is not None else "" for h in (rows[0] if rows else [])]
+            lacking = sorted(cols - set(header))
+            if lacking:
+                problems.append(f"{name}: thiếu cột {', '.join(lacking)}")
+                continue
+            out[name] = [dict(zip(header, r)) for r in rows[1:] if any(v is not None for v in r)]
+        for name, cols in OPTIONAL.items():
+            if name not in wb.sheetnames:
+                continue
             rows = list(wb[name].iter_rows(values_only=True))
             header = [str(h).strip() if h is not None else "" for h in (rows[0] if rows else [])]
             lacking = sorted(cols - set(header))
@@ -380,6 +401,22 @@ def _import_tables(session: Session, data: dict[str, list[dict]]) -> dict:
     replace(IndicatorMapping, [IndicatorMapping(
         code_2244=_code(r["indicator_2244"]), code_137=str(r["indicator_137"]), relation=r["relation"] or "identical",
         rule=r["rule"], is_simulated=bool(r["is_simulated"]), note=r.get("note")) for r in data["mapping_2244_137"]])
+
+    if "targets" in data:
+        replace(NationalTarget, [NationalTarget(
+            order_no=i, indicator_code=_code(r["indicator_code"]), target_vi=r["target_vi"], target_en=r.get("target_en"),
+            value=_num(r["value"]), unit=r["unit"], kind=r["kind"] or "level", year=int(r["year"]) if r["year"] else None,
+            source_doc=r.get("source_doc"), result_2025=r.get("result_2025"), status=r["status"], status_vi=r.get("status_vi"),
+            implication_vi=r.get("implication_vi")) for i, r in enumerate(data["targets"])])
+    if "dashboard_cards" in data:
+        replace(DashboardCard, [DashboardCard(
+            order_no=i, indicator_code=_code(r["indicator_code"]), codes=r.get("codes"), title=r["title"],
+            value_display=str(r["value_display"]) if r.get("value_display") is not None else None, context=r.get("context"),
+            measures_vi=r["measures_vi"], why_vi=r["why_vi"]) for i, r in enumerate(data["dashboard_cards"])])
+    if "findings" in data:
+        replace(ReportFinding, [ReportFinding(
+            no=int(r["no"]), topic=r.get("topic"), title_vi=r["title_vi"], evidence_vi=r["evidence_vi"],
+            meaning_vi=r["meaning_vi"], indicator_codes=r.get("indicator_codes")) for r in data["findings"]])
 
     # đối soát: cập nhật số liệu, giữ thông tin xác nhận đã có
     existing = {r.indicator_code: r for r in session.scalars(select(Reconciliation))}

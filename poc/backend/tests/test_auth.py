@@ -178,7 +178,7 @@ def test_demo_switch_only_in_demo_mode(seeded_client, monkeypatch):
 
 def test_edit_value_requires_reason_and_is_audited(seeded, seeded_client):
     session, _ = seeded
-    p = session.scalar(select(DataPoint).join(Indicator).where(Indicator.code == "0201", DataPoint.is_current.is_(True),
+    p = session.scalar(select(DataPoint).join(Indicator).where(Indicator.code == "0202", DataPoint.is_current.is_(True),
                                                                 DataPoint.period == "2025", DataPoint.region_code == "VN",
                                                                 DataPoint.breakdown == "Tổng số"))
     url = f"/api/admin/data-points/{p.id}/edit"
@@ -196,7 +196,7 @@ def test_edit_value_requires_reason_and_is_audited(seeded, seeded_client):
     assert [v["is_current"] for v in hist["versions"]][-2:] == [False, True]
     # sửa lại bản cũ → 409
     assert seeded_client.post(url, json={"value": 2, "reason": "lần hai"}).status_code == 409
-    trail = seeded_client.get("/api/admin/audit", params={"indicator": "0201"}).json()
+    trail = seeded_client.get("/api/admin/audit", params={"indicator": "0202"}).json()
     assert any(i["action"] == "value.edit" for i in trail["items"])
 
 

@@ -39,6 +39,9 @@
   .topic .ins { display: flex; gap: 10px; align-items: flex-start; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--primary);
                 border-radius: var(--r-md); padding: 12px 16px; margin: 0 0 16px; font-size: 16px; line-height: 1.55; color: var(--text); }
   .topic .ins b { white-space: nowrap; }
+  .topic .evid { margin: -8px 0 16px; font-size: 14px; color: var(--text-2); }
+  .topic .evid summary { cursor: pointer; font-weight: 600; color: var(--primary); }
+  .topic .evid p { margin: 6px 0; line-height: 1.55; }
   .topic .links { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 4px; }
   .topic .sub2 { margin: 24px 0 10px; font-size: 16px; color: var(--text-2); }
   .gap4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
@@ -146,6 +149,9 @@ function draw(c, box) {
     case "line":
       return lineChart(box, { series: [...bySeries(rows)].map(([name, rs]) => ({ name, dashed: (c.dashed || []).includes(name), points: rs.map((r) => ({ x: String(r.category), y: r.value, sim: r.sim })) })),
         unit: u, height: 220, marker: c.marker, source: c.source });
+    case "hbar_hl":  // so sánh quốc tế theo thứ tự của báo cáo: Việt Nam nổi bật, nước khác màu trung tính
+      return hbarChart(box, { unit: u, sort: false, rows: rows.map((r) => ({ label: r.category, value: r.value,
+        color: String(r.category).startsWith("Việt Nam") ? "var(--series-1)" : NEUTRAL })) });
     case "hbar_list":  // danh sách theo tên (không sắp xếp theo giá trị → không xếp hạng)
       return hbarChart(box, { rows: rows.map((r) => ({ label: r.category, value: r.value })), unit: u, sort: false });
     case "column1": {
@@ -261,62 +267,55 @@ async function tsChart(id, codes, { message, names = {}, kind = "line", marker =
     indicators: codes.map((c, i) => ({ code: c, name: ts[i].name })) };
 }
 
+// mỗi chuyên đề: câu hỏi chính sách, phát hiện của báo cáo (mục 0.4), biểu đồ của báo cáo
+let FINDINGS = {};
 const TOPICS = [
-  { key: "nang-suat", label: "Năng suất và tăng trưởng", kpis: [["0303", "Tăng năng suất lao động"], ["0301", "Tỷ trọng STID/GDP"], ["0302", "Đóng góp vào tăng trưởng"]],
+  { key: "nang-suat", label: "Năng suất và tăng trưởng", findings: [1], kpis: [["0303", "Tăng năng suất lao động"], ["0301", "Tỷ trọng STID/GDP"], ["0302", "Đóng góp vào tăng trưởng"]],
     q: "Năng suất đang cải thiện như thế nào và còn dư địa tăng trưởng ở đâu?",
-    ins: "Năng suất cải thiện ở nhiều khu vực; cần phân tích thêm các yếu tố đóng góp vào tăng trưởng.",
     links: [[indUrl("0303"), "Xem 0303"], [indUrl("0301"), "Tỷ trọng STID/GDP (0301)"], [indUrl("0302"), "Phân tích đóng góp (0302)"]],
-    build: async () => ({ main: [
-      await tsChart("T_0303", ["0303"], { message: "Tốc độ tăng năng suất lao động toàn nền kinh tế theo năm", names: { "0303": "Tăng NSLĐ (0303)" } }),
-      pick("D_LP_SECTOR", { message: "Tốc độ tăng năng suất theo khu vực kinh tế", title: "" }),
-      pick("C_LP_DECOMP")],
-      intl: [pick("D_INTL_LP_RD", { highlight: "Việt Nam", message: "Việt Nam và một số nước ASEAN: năng suất lao động và cường độ R&D", title: "" })] }) },
-  { key: "tri-thuc", label: "Tri thức và ứng dụng", kpis: [["0201", "Công bố khoa học"], ["0202", "Đơn sáng chế, GPHI"], ["0203", "Văn bằng được cấp"], ["0209", "Hợp đồng chuyển giao"]],
+    build: async () => ({ main: [pick("C_LP_TREND"), pick("C_LP_SECTOR"), pick("C_LP_REQUIRED"), pick("C_LP_OWNERSHIP"), pick("C_STID_GDP"), pick("C_LP_DECOMP")],
+      intl: [pick("C_LP_PPP")] }) },
+  { key: "tri-thuc", label: "Tri thức và ứng dụng", findings: [3, 4, 2], kpis: [["0201", "Công bố quốc tế"], ["0202", "Đơn sáng chế, GPHI"], ["0203", "Văn bằng được cấp"], ["0209", "Hợp đồng chuyển giao"]],
     q: "Năng lực tạo tri thức có đi cùng khả năng ứng dụng?",
-    ins: "Hoạt động tạo tri thức và sáng chế tăng; bằng chứng về ứng dụng, chuyển giao và giá trị thương mại còn hạn chế.",
-    links: [[indUrl("0201"), "Xem chi tiết chỉ tiêu"], [indUrl("0209"), "Giải thích phạm vi số liệu chuyển giao"]],
-    build: async () => ({ main: [
-      await tsChart("T_0201", ["0201"], { message: "Tạo tri thức: công bố khoa học theo năm", names: { "0201": "Bài báo (0201)" } }),
-      await tsChart("T_0202", ["0202", "0203"], { message: "Tạo sáng chế: đơn đăng ký và văn bằng được cấp", names: { "0202": "Đơn đăng ký (0202)", "0203": "Văn bằng cấp (0203)" } }),
-      await tsChart("T_0209", ["0209"], { kind: "column1", message: "Ứng dụng: hợp đồng chuyển giao công nghệ đã đăng ký", names: { "0209": "Hợp đồng (0209)" } }),
-      pick("C_TT_DIRECTION")],
-      intl: [pick("C_ASEAN_BENCH")] }) },
-  { key: "kinh-te-so", label: "Kinh tế số", kpis: [["0402", "GTTT kinh tế số/GDP"], ["0404", "Doanh thu DN công nghệ số"], ["0406", "Xuất khẩu sản phẩm CNTT"]],
+    links: [[indUrl("0201"), "Xem chi tiết chỉ tiêu"], [indUrl("0207"), "Tỷ lệ sáng chế được sử dụng (0207)"], [indUrl("0209"), "Phạm vi số liệu chuyển giao"]],
+    build: async () => ({ main: [pick("C_PUB_TREND"), pick("C_PAT_APPS"), pick("C_PAT_GRANTS"), pick("C_TT_CONTRACTS"), pick("C_TT_VALUE"), pick("C_PAT_INST")],
+      intl: [pick("C_PUB_ASEAN"), pick("C_PAT_ASEAN", { highlight: "Việt Nam" }), pick("C_RESEARCHERS"), pick("C_RD_INTL")] }) },
+  { key: "kinh-te-so", label: "Kinh tế số", findings: [6, 5], kpis: [["0402", "GTTT kinh tế số/GDP"], ["0405", "Xuất khẩu công nghệ cao"], ["0406", "Xuất khẩu sản phẩm CNTT"]],
     q: "Kinh tế số phát triển đến đâu và có lan toả rộng không?",
-    ins: "Phân biệt mở rộng ngành công nghệ số với số hoá các ngành khác; theo dõi sự lan toả giữa các địa phương.",
     links: [[indUrl("0402"), "Xem 0402"], [indUrl("0402") + "#muc-tieu", "Xem mục tiêu"], ["/provinces?indicator=0402", "Xem địa phương"]],
     build: async () => {
-      const t = await api("/api/indicators/0402");
-      const tg = t.target_value != null && t.target_year ? { x: String(t.target_year), y: t.target_value, label: `Mục tiêu ${t.target_year}` } : null;
-      const va = await tsChart("T_0402", ["0402"], { message: "Xu hướng giá trị tăng thêm kinh tế số/GDP và mốc mục tiêu", names: { "0402": "Số liệu lịch sử (0402)" }, marker: tg,
-        extraSeries: tg ? (rows) => {
-          const last = rows[rows.length - 1], y0 = +last.category, out = [];
-          if (+tg.x <= y0) return out;
-          for (let y = y0; y <= +tg.x; y++) out.push({ series: "Kịch bản minh hoạ", category: String(y), value: last.value + (tg.y - last.value) * (y - y0) / (+tg.x - y0), unit: last.unit });
+      const tg = (await api("/api/targets")).items.filter((t) => t.code === "0402" && t.kind === "level" && t.year)
+        .map((t) => ({ x: String(t.year), y: t.value, label: `Mục tiêu ${t.year}: ${fmt(t.value)}%` }));
+      const va = await tsChart("T_0402", ["0402"], { message: "Giá trị tăng thêm kinh tế số/GDP và các mốc mục tiêu", names: { "0402": "Số liệu (0402)" },
+        marker: tg, extraSeries: tg.length ? (rows) => {  // như Hình 3.6: kéo dài theo nhịp bình quân 2021–2025 (minh hoạ, không phải dự báo)
+          const first = rows[0], last = rows[rows.length - 1], y0 = +last.category, endY = Math.max(...tg.map((m) => +m.x));
+          const pace = (last.value - first.value) / (y0 - +first.category), out = [];
+          for (let y = y0; y <= endY; y++) out.push({ series: "Theo nhịp 2021–2025", category: String(y), value: last.value + pace * (y - y0), unit: last.unit });
           return out; } : null });
-      if (tg) va.notes.push("Mốc mục tiêu: Nghị quyết 57-NQ/TW – mốc chính sách, không phải dự báo; đường nét đứt là kịch bản minh hoạ tốc độ cần đạt");
-      const pv = await api("/api/provinces?indicator=0402");
-      const names = Object.fromEntries(pv.regions.map((r) => [r.code, r.name]));
-      const prow = Object.entries(pv.values).map(([rc, v]) => ({ series: "Tỷ trọng kinh tế số trong GRDP (2025)", category: names[rc] || rc, value: v.value, unit: v.unit }))
-        .sort((a, b) => a.category.localeCompare(b.category, "vi"));
-      const prov = { chart_id: "T_PROV", kind: "hbar_list", pillar: "topic", message: "Tỷ trọng kinh tế số trong GRDP của một số tỉnh, thành phố (2025)", title: "Xếp theo tên",
-        unit: "% GRDP", rows: prow, available: prow.length > 0, simulated: true, source: "Dữ liệu minh hoạ (giả lập)", figure_ref: null,
-        notes: ["Không xếp hạng: phạm vi và cách tính của tỉnh chưa thống nhất; tỷ trọng cao không đồng nghĩa mức độ ứng dụng rộng"], indicators: [{ code: "0402", name: t.name }] };
-      return { main: [va, pick("D_DIGITAL_STRUCT", { message: "Cơ cấu: kinh tế số lõi và số hoá các ngành khác", title: "" }), prov], intl: [pick("C_DIGITAL_VA_REGION")] };
+      va.dashed = ["Theo nhịp 2021–2025"];
+      va.source = "Báo cáo 2244 (27/11/2026), Hình 3.6";
+      if (tg.length) va.notes.push("Mốc mục tiêu: Quyết định 11/QĐ-BCĐCP (2026), Nghị quyết 57 và Quyết định 1033 (2030). Đường chấm kéo dài theo nhịp bình quân 2021–2025 để minh hoạ, không phải dự báo");
+      return { main: [va, pick("C_DIGITAL_TYPE"), pick("C_DIGITAL_SECTOR"), pick("C_DIGITAL_PROV"), pick("C_ICT_EXPORT"), pick("C_AMBITION")],
+        intl: [pick("C_DIGITAL_VA_REGION")] };
     } },
-  { key: "loi-ich", label: "Lợi ích phát triển", kpis: [["0414", "Phủ sóng 5G"], ["0423", "Hồ sơ trực tuyến toàn trình"], ["0421", "Sử dụng DVC trực tuyến"], ["0416", "Điện tái tạo (phạm vi 0416)"]],
+  { key: "loi-ich", label: "Lợi ích phát triển", findings: [7, 8, 9], kpis: [["0414", "Phủ sóng 5G"], ["0423", "Hồ sơ trực tuyến toàn trình"], ["0415", "Thanh toán không tiền mặt"], ["0416", "Điện tái tạo (phạm vi 0416)"]],
     q: "Người dân và môi trường được hưởng lợi gì từ KH, CN, ĐMST và CĐS?",
-    ins: "Hạ tầng số và dịch vụ công trực tuyến mở rộng nhanh; mức sử dụng và hài lòng của người dân cần được đo đầy đủ hơn.",
-    links: [[indUrl("0423"), "Xem 0423"], [indUrl("0414"), "Xem 0414"], [indUrl("0416"), "Xem 0416"]],
-    build: async () => ({ main: [
-      await tsChart("T_0414", ["0414", "0423"], { message: "Hạ tầng/kết nối và hồ sơ xử lý trực tuyến", names: { "0414": "Phủ sóng 5G (0414)", "0423": "Hồ sơ trực tuyến toàn trình (0423)" } }),
-      await tsChart("T_0421", ["0421"], { message: "Người dân sử dụng dịch vụ công trực tuyến", names: { "0421": "Tỷ lệ sử dụng (0421)" } }),
-      await tsChart("T_0422", ["0422"], { message: "Mức độ hài lòng với dịch vụ công trực tuyến", names: { "0422": "Mức hài lòng (0422)" } }),
-      pick("C_RENEWABLE")], gaps: true }) },
+    links: [[indUrl("0423"), "Xem 0423"], [indUrl("0414"), "Xem 0414"], [indUrl("0416"), "Xem 0416"], [indUrl("0429"), "Xem 0429"]],
+    build: async () => ({ main: [pick("C_E2E"), pick("C_NDXP"), pick("C_NONCASH"), pick("C_RENEWABLE"), pick("C_HDI")],
+      intl: [pick("C_5G"), pick("C_LOWCARBON"), pick("C_EGDI"), pick("C_HDI_REGION")], gaps: true }) },
   { key: "tat-ca", label: "Tất cả biểu đồ" },
 ];
 
-let tabSeq = 0;
+let tabSeq = 0;  // bấm tab khác khi đang tải: bỏ kết quả của tab cũ
+function insightHtml(t) {
+  const [f, ...more] = (t.findings || []).map((n) => FINDINGS[n]).filter(Boolean);
+  if (!f) return "";
+  return `<div class="ins"><b>Phát hiện ${f.no}:</b><span><b style="white-space:normal">${esc(f.title)}.</b> ${esc(f.meaning)}</span></div>
+    <details class="evid"><summary>Bằng chứng${more.length ? " và phát hiện liên quan" : ""}</summary><p>${esc(f.evidence)}</p>
+      ${more.map((m) => `<p><b>Phát hiện ${m.no}: ${esc(m.title)}.</b> ${esc(m.meaning)}</p>`).join("")}
+      <p class="small muted">Nguồn: Báo cáo quốc gia 2244 (27/11/2026), mục 0.4.</p></details>`;
+}
+
 async function showTab(key) {
   tab = TOPICS.some((t) => t.key === key) ? key : "nang-suat";
   const my = ++tabSeq;  // bấm tab khác khi đang tải: bỏ kết quả của tab cũ
@@ -333,14 +332,14 @@ async function showTab(key) {
   main.concat(intl).forEach((c) => { shown[c.chart_id] = c; });
   $("topic").innerHTML = `<section class="topic">
       <div class="q">CÂU HỎI CHÍNH SÁCH</div><h2>${esc(t.q)}</h2>
-      <p class="ins"><b>Nhận định:</b><span>${esc(t.ins)}</span></p>
+      ${insightHtml(t)}
       <div class="kstrip" id="kstrip"></div>
       <div class="grid2">${main.map(cardHtml).join("")}</div>
       <div class="links">${t.links.map(([h, l]) => linkBtn(h, l)).join("")}</div>
       ${intl.length ? `<h3 class="sub2">So sánh quốc tế, khu vực</h3><div class="grid2">${intl.map(cardHtml).join("")}</div>` : ""}
-      ${b.gaps ? `<h3 class="sub2">Phân bổ lợi ích theo nhóm dân cư</h3><div class="gap4">${["Theo giới", "Theo khu vực (thành thị/nông thôn)", "Theo nhóm tuổi", "Người khuyết tật"].map((g) =>
+      ${b.gaps ? `<h3 class="sub2">Phân bổ lợi ích theo nhóm dân cư (phát hiện 9)</h3><div class="gap4">${["Theo giới", "Theo khu vực (thành thị/nông thôn)", "Theo nhóm tuổi", "Người khuyết tật"].map((g) =>
         `<div><b>${esc(g)}</b><span>Chưa có dữ liệu phù hợp để đánh giá</span></div>`).join("")}</div>` : ""}
-      <p class="small muted" style="margin-top:14px">Nhận định là mẫu nội dung dựa trên báo cáo 2025, gắn với biểu đồ và phạm vi dữ liệu ở trên.</p>
+      <p class="small muted" style="margin-top:14px">Biểu đồ và phát hiện theo Báo cáo quốc gia 2244 (bản 27/11/2026).</p>
     </section>`;
   wire(main.concat(intl));
   kpiStrip(t);
@@ -356,10 +355,11 @@ async function kpiStrip(t, my = tabSeq) {
   const draw = () => {
     $("kstrip").innerHTML = `<label>Năm <select id="kyear" aria-label="Chọn năm">${years.map((y) => `<option ${y === year ? "selected" : ""}>${esc(y)}</option>`).join("")}</select></label>` +
       t.kpis.map(([c, name], i) => {
-        const p = ts[i] && ts[i].points.find((q) => q.period === year && q.value != null), u = ts[i] ? ts[i].unit || "" : "";
+        // năm chọn chưa có số → lấy năm gần nhất trước đó, ghi rõ năm
+        const p = ts[i] && [...ts[i].points].reverse().find((q) => q.period <= year && q.value != null), u = ts[i] ? ts[i].unit || "" : "";
         return `<a href="${indUrl(c)}" title="Mở chỉ tiêu ${esc(c)}"><span class="n">${esc(name)}</span>
           <span class="v">${p ? fmt(p.value, 2) + `<small>${esc(u)}</small>` : '<small>Chưa có số liệu</small>'}</span>
-          <span class="c"><span class="code">${esc(c)}</span>${p && p.simulated ? simBadge() : ""}</span></a>`;
+          <span class="c"><span class="code">${esc(c)}</span>${p && p.period !== year ? `<span>năm ${esc(p.period)}</span>` : ""}${p && p.simulated ? simBadge() : ""}</span></a>`;
       }).join("");
     $("kyear").onchange = () => { year = $("kyear").value; const q = new URLSearchParams(location.search); q.set("year", year); history.replaceState(null, "", "?" + q); draw(); };
   };
@@ -367,7 +367,8 @@ async function kpiStrip(t, my = tabSeq) {
 }
 addEventListener("popstate", () => showTab(new URLSearchParams(location.search).get("tab") || "nang-suat"));
 
-api("/api/charts").then((d) => {
+Promise.all([api("/api/charts"), api("/api/findings").catch(() => ({ items: [] }))]).then(([d, f]) => {
+  FINDINGS = Object.fromEntries(f.items.map((x) => [x.no, x]));
   charts = d.items.filter((c) => !HIDE.has(c.chart_id)); all = Object.fromEntries(d.items.map((c) => [c.chart_id, c])); lastW = innerWidth;
   charts.forEach((c) => { shown[c.chart_id] = c; });
   return showTab(tab);

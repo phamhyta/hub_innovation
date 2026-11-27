@@ -28,6 +28,20 @@ def scorecard(session: Session = Depends(get_session)):
     return build_scorecard(session)
 
 
+@router.get("/findings")
+def findings(session: Session = Depends(get_session)):
+    from app.home import findings_of
+
+    return {"items": findings_of(session), "source": "Báo cáo quốc gia 2244 (27/11/2026), mục 0.4"}
+
+
+@router.get("/targets")
+def targets(session: Session = Depends(get_session)):
+    from app.home import targets_of
+
+    return {"items": targets_of(session), "source": "Báo cáo quốc gia 2244 (27/11/2026), Bảng 0.1"}
+
+
 @router.get("/readiness")
 def readiness(session: Session = Depends(get_session)):
     return build_readiness(session)

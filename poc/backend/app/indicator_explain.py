@@ -54,44 +54,54 @@ EXPLAIN: dict[str, tuple[str, str, str | None, list[str]]] = {
              "Chưa có công cụ đo quốc gia về mức độ hài lòng.", ["0421", "0423"]),
 }
 
-# Bản tiếng Việt phần hạn chế trong Phụ lục A của báo cáo (nguyên văn tiếng Anh giữ trong CSDL)
+# Bản tiếng Việt cột "Principal interpretation" của Phụ lục A (báo cáo bản 27/11/2026)
 LIMIT_VI = {
-    "0101": "Tổng số theo kỳ báo cáo gần nhất; đo theo việc làm tại tổ chức, chi tiết nghề nghiệp/trình độ còn hạn chế.",
-    "0102": "Chỉ gồm ngân sách nhà nước; đầu tư ngoài nhà nước và phân tổ theo chức năng chưa đầy đủ.",
-    "0201": "Gồm 27.588 bài trong nước và 25.260 bài quốc tế.",
-    "0202": "Gồm 1.226 đơn sáng chế và 670 đơn giải pháp hữu ích.",
-    "0203": "Gồm 308 bằng sáng chế và 313 bằng giải pháp hữu ích được cấp.",
-    "0204": "Chưa có số đơn giống vật nuôi, thuỷ sản; khung bảo hộ khác nhau theo loại.",
-    "0205": "Chưa có văn bằng bảo hộ tương đương cho giống vật nuôi, thuỷ sản.",
-    "0206": "Gồm 587 tiến sĩ và 1.711 thạc sĩ hoàn thành qua tham gia nhiệm vụ KH&CN.",
-    "0207": "Chỉ tính chuyển giao/ứng dụng quan sát được; phần tự sử dụng chưa được ghi nhận đầy đủ.",
-    "0208": "Gồm 25.595 tỷ đồng từ sáng chế và 0,12 tỷ đồng từ giải pháp hữu ích; chưa có giá trị chuyển giao giống cây trồng.",
-    "0210": "Khoảng 94,3% là chuyển giao vào Việt Nam; giá trị chuyển giao trong nước 1.800 tỷ đồng.",
-    "0304": "Chờ kết quả điều tra đổi mới sáng tạo doanh nghiệp.",
-    "0305": "Chưa có công cụ, phương pháp đo thống nhất cấp quốc gia.",
-    "0403": "Chỉ tiêu bối cảnh cơ cấu; không thể quy toàn bộ cho KH, CN, ĐMST và CĐS.",
-    "0404": "Chưa gồm doanh thu khu nông nghiệp công nghệ cao; các thành phần dùng đơn vị khác nhau.",
-    "0405": "Số tổng hợp của Bộ dùng thước đo xuất khẩu công nghệ cao của GII; năm tham chiếu khác năm công bố.",
-    "0406": "Giá trị 2025 là số ước tính mới nhất trong tổng hợp của Bộ.",
-    "0407": "97,6% là dịch vụ tiêu chuẩn, đo lường, chất lượng; phạm vi dịch vụ đổi mới sáng tạo và số còn hẹp.",
-    "0408": "Đo rộng theo việc làm tại tổ chức; cơ cấu nghề nghiệp, kỹ năng cần theo dõi riêng.",
-    "0409": "Chưa có mẫu số chung toàn quốc; chưa nhận báo cáo của Bộ tại thời điểm tổng hợp.",
-    "0410": "Mẫu số (đơn vị đủ điều kiện) và phương pháp đo chưa chuẩn hoá.",
-    "0411": "Chưa có mẫu số chung cho mức độ số hoá tài nguyên văn hoá.",
-    "0412": "Chưa có phương pháp đo thống nhất.",
-    "0413": "Chưa có báo cáo quốc gia của cơ quan y tế chủ trì tại thời điểm tổng hợp.",
-    "0415": "Thước đo thay thế do Ngân hàng Nhà nước đề xuất; không trùng với chỉ tiêu gốc (tỷ lệ giao dịch).",
-    "0417": "Số lượng chưa phản ánh quy mô triển khai hay hiệu quả môi trường, kinh tế.",
-    "0418": "5.196.042 tài khoản kích hoạt trên 6.060.630 tài khoản cá nhân đã cấp năm 2025.",
-    "0419": "752.939 tài khoản doanh nghiệp; tài khoản cá nhân báo cáo cùng 0418.",
-    "0420": "Đo mức sẵn có của dịch vụ; chưa cho thấy mức sử dụng thực tế hay chất lượng.",
-    "0421": "Số ước tính một phần năm 2026, không dùng làm kết quả chính thức năm 2025.",
-    "0424": "Số giao dịch tự nó chưa đo chất lượng dữ liệu hay giá trị tạo ra.",
-    "0425": "Chứng thư luỹ kế có thể nhiều hơn số người dùng; cần thêm số liệu sử dụng thực tế.",
-    "0426": "Chỉ số quốc tế; dùng điểm và thứ hạng kèm năm tham chiếu.",
-    "0427": "Nhóm cao nhất của ITU; thứ 4 châu Á – Thái Bình Dương và thứ 3 ASEAN theo tổng hợp của Bộ.",
-    "0428": "Hạng 2 trong nhóm thu nhập trung bình thấp và hạng 3 Đông Nam Á.",
-    "0429": "Nhóm phát triển con người cao; giá trị chính thức mới nhất trong tổng hợp báo cáo.",
+    "0101": "Số nhân lực theo tổ chức đã báo cáo; độ phủ và phần trùng khác nhau giữa các nhóm.",
+    "0102": "Dự toán ngân sách nhà nước đã báo cáo; chưa gồm chi ngoài nhà nước.",
+    "0201": "Báo cáo riêng bài quốc tế và trong nước; số theo lĩnh vực có thể trùng. Không cộng gộp thành một tổng.",
+    "0202": "1.671 đơn sáng chế và 916 đơn giải pháp hữu ích của người nộp đơn Việt Nam.",
+    "0203": "671 bằng sáng chế và 487 bằng giải pháp hữu ích cấp cho người Việt Nam.",
+    "0204": "Có số liệu giống cây trồng; giống vật nuôi, thuỷ sản cần thước đo riêng.",
+    "0205": "Có văn bằng giống cây trồng; các loại giống khác cần thước đo riêng.",
+    "0206": "Tổng trong file Excel chưa phải số học viên sau đại học duy nhất đã xác nhận; cần đối chiếu dữ liệu NAFOSTED và các trường.",
+    "0207": "Tỷ lệ chuyển giao đã ghi nhận; phần tự sử dụng và độ trễ giữa các năm cần đo riêng.",
+    "0208": "File Excel báo cáo riêng 120 triệu đồng của giải pháp hữu ích; chưa có giá trị chuyển giao giống cây trồng.",
+    "0209": "108 hợp đồng chuyển giao vào, 10 trong nước, không có hợp đồng ra nước ngoài; chỉ gồm hợp đồng đã đăng ký, cấp phép.",
+    "0210": "Giá trị theo hợp đồng, không phải số đã thanh toán; tổng quốc gia không đổi, nên đối chiếu thêm theo thành phần.",
+    "0301": "Thước đo quy mô kinh tế; cách gộp và phần trùng với giá trị tăng thêm kinh tế số cần ghi chú.",
+    "0302": "Chưa có kết quả quốc gia; đánh giá được thực hiện riêng.",
+    "0303": "Tăng năng suất lao động toàn quốc; không phải phần đóng góp riêng của STID.",
+    "0304": "Điều tra đổi mới sáng tạo doanh nghiệp; cần dùng thống nhất định nghĩa doanh thu sản phẩm mới.",
+    "0305": "Cần xây dựng phương pháp thống nhất đo tiết kiệm chi phí ròng và hiệu quả vận hành.",
+    "0401": "File Excel báo cáo tỷ lệ tổng giá trị sản xuất/GDP theo đề xuất; chưa có kết quả theo định nghĩa luật định.",
+    "0402": "Giá trị tăng thêm kinh tế số; cần giữ phạm vi tài khoản quốc gia nhất quán.",
+    "0403": "Chỉ tiêu bối cảnh cơ cấu, không quy toàn bộ cho STID; phần còn lại là thuế sản phẩm thuần.",
+    "0404": "Số tổng khu công nghệ cao gộp doanh thu, sản xuất và thương mại – nên dùng riêng từng thành phần. Tổng khu công nghệ số cần đối chiếu; chưa có số khu nông nghiệp công nghệ cao.",
+    "0405": "Định nghĩa quốc gia khác thước đo của GII (tỷ trọng trên tổng thương mại); chưa có số năm 2025.",
+    "0406": "Giá trị xuất khẩu CNTT; không phải giá trị gia tăng hay sở hữu trong nước.",
+    "0407": "Tổng đã báo cáo chưa gồm doanh thu dịch vụ hỗ trợ đổi mới sáng tạo và chuyển đổi số; chưa phải thước đo đầy đủ thị trường.",
+    "0408": "Tính từ 0101; áp dụng các lưu ý về phân loại và độ phủ nhân lực.",
+    "0409": "Cần thống nhất định nghĩa tiếp cận, tham gia và mẫu số dân số đủ điều kiện.",
+    "0410": "Triển khai ở địa phương và số liệu năm 2026 chỉ để bổ sung; cần thống nhất đơn vị và tiêu chí đủ điều kiện.",
+    "0411": "Chưa có mẫu số chung cho mọi tài nguyên văn hoá; dùng số lượng triển khai có ghi ngày, tách các cập nhật năm 2026.",
+    "0412": "Có bằng chứng từ chương trình; cần xây dựng thước đo định lượng chung về đổi mới sáng tạo trong văn hoá.",
+    "0413": "Số liệu y tế số trước đây chỉ là bối cảnh, chưa phải kết quả quốc gia năm 2025.",
+    "0414": "Phủ sóng theo dân số, không phải số thuê bao hay mức sử dụng thực tế.",
+    "0415": "Giá trị thanh toán không dùng tiền mặt/GDP, không phải tỷ lệ giao dịch theo định nghĩa gốc.",
+    "0416": "Thước đo thay thế bằng sản lượng điện tái tạo được chọn, không phải tỷ trọng tái tạo trong tổng tiêu thụ năng lượng cuối cùng.",
+    "0417": "Số đã báo cáo chưa phải danh mục quốc gia đầy đủ; cần làm rõ định nghĩa và quy mô triển khai.",
+    "0418": "Tỷ lệ kích hoạt tài khoản cá nhân cấp mới trong năm; khác với mức sử dụng thực tế.",
+    "0419": "Tổng trong file Excel gồm công dân, tổ chức và người nước ngoài; không phải số luỹ kế hay tài khoản đang hoạt động.",
+    "0420": "Mức sẵn có của dịch vụ trực tuyến; khác với mức sử dụng, hoàn thành và hài lòng.",
+    "0421": "Số hồ sơ một phần năm 2026 không đo được số người dùng duy nhất hay tỷ lệ người dân sử dụng dịch vụ.",
+    "0422": "Cần xây dựng thước đo thống nhất về mức hài lòng và khả năng tiếp cận dịch vụ số.",
+    "0423": "Thay đổi qua các năm phản ánh cả mở rộng triển khai và cải thiện độ phủ số liệu.",
+    "0424": "Chuỗi năm đã xác nhận; số giao dịch không phải số người dùng duy nhất hay mức tiết kiệm.",
+    "0425": "Số chứng thư đã cấp luỹ kế; khác với số người dùng đang hoạt động.",
+    "0426": "Chu kỳ công bố quốc tế; dùng nhất quán điểm, thứ hạng và kỳ công bố.",
+    "0427": "Phân hạng của ITU so sánh được trong kỳ 2024; phương pháp khác các kỳ trước.",
+    "0428": "GII 2025 của WIPO; phụ lục kỹ thuật ghi 37,1 điểm.",
+    "0429": "Giữ chuỗi số quốc gia tách khỏi giá trị, thứ hạng HDI quốc tế do UNDP công bố.",
 }
 
 WHY_BY_PILLAR = {
@@ -102,14 +112,19 @@ WHY_BY_PILLAR = {
 }
 
 
-def explain(ind: Indicator, sources: list[str]) -> dict:
+def explain(ind: Indicator, sources: list[str], card=None) -> dict:
+    """card: thẻ mục 0.3 của báo cáo (DashboardCard) nếu chỉ tiêu có thẻ – ưu tiên văn bản của báo cáo."""
     what, why, limit, related = EXPLAIN.get(ind.code, (None, None, None, []))
+    lim = LIMIT_VI.get(ind.code) or limit
     return {
-        "what": what or ind.definition or f"{ind.name}" + (f" (đơn vị: {ind.unit})." if ind.unit else "."),
-        "why": why or WHY_BY_PILLAR.get(ind.pillar) or ("Chỉ tiêu thống kê bổ trợ (bộ 137): dùng để đối chiếu và tính lại các chỉ tiêu 2244 trùng nội dung."
-                                                       if ind.indicator_set == "137" else ""),
-        "limit": limit or LIMIT_VI.get(ind.code),
-        "limit_original": ind.limitation if not (limit or ind.code in LIMIT_VI) else None,  # tiếng Anh, Phụ lục A
+        "what": (card.measures_vi if card and card.measures_vi else None) or what or ind.definition
+                or f"{ind.name}" + (f" (đơn vị: {ind.unit})." if ind.unit else "."),
+        "why": (card.why_vi if card and card.why_vi else None) or why or WHY_BY_PILLAR.get(ind.pillar)
+               or ("Chỉ tiêu thống kê bổ trợ (bộ 137): dùng để đối chiếu và tính lại các chỉ tiêu 2244 trùng nội dung."
+                   if ind.indicator_set == "137" else ""),
+        "from_report": bool(card),
+        "limit": lim,
+        "limit_original": ind.limitation if not lim else None,  # tiếng Anh, Phụ lục A
         "sources": sources,
         "agencies": list(dict.fromkeys(a.agency.name for e in ind.framework_entries for a in e.assignments
                                        if a.role.value == "lead"))[:2] or ([ind.lead_agency_text] if ind.lead_agency_text else []),

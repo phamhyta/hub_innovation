@@ -3,7 +3,7 @@
 // lưới mờ, có crosshair + tooltip khi rê chuột, có chú giải khi ≥ 2 chuỗi.
 
 const SVGNS = "http://www.w3.org/2000/svg";
-const SERIES_COLORS = ["var(--series-1)", "var(--series-2)"];
+const SERIES_COLORS = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "var(--series-4)"];
 
 function el(tag, attrs = {}, parent) {
   const e = document.createElementNS(SVGNS, tag);
@@ -31,7 +31,8 @@ function lineChart(container, opt) {
   container.innerHTML = "";
   container.classList.add("chart");
   // điểm y = null: kỳ thiếu số liệu → đường bị ngắt, không nối liền
-  const series = (opt.series || []).slice(0, 2).filter((s) => s.points.some((p) => p.y != null));
+  const series = (opt.series || []).slice(0, 4).filter((s) => s.points.some((p) => p.y != null));
+  const markers = [].concat(opt.marker || []);  // mốc mục tiêu (một hoặc nhiều)
   if (!series.length) { container.innerHTML = '<div class="muted small">Chưa có số liệu đã công bố.</div>'; return; }
   if (series.length > 1) {
     const lg = document.createElement("div"); lg.className = "legend";
@@ -40,8 +41,8 @@ function lineChart(container, opt) {
   }
   const W = Math.max(280, container.clientWidth || 600), H = opt.height || 220;
   const m = { l: 52, r: 16, t: 10, b: 26 };
-  const xs = [...new Set(series.flatMap((s) => s.points.map((p) => p.x)).concat(opt.marker ? [opt.marker.x] : []))].sort();
-  const ys = series.flatMap((s) => s.points.filter((p) => p.y != null).map((p) => p.y)).concat(opt.target != null ? [opt.target] : []).concat(opt.marker ? [opt.marker.y] : []);
+  const xs = [...new Set(series.flatMap((s) => s.points.map((p) => p.x)).concat(markers.map((m) => m.x)))].sort();
+  const ys = series.flatMap((s) => s.points.filter((p) => p.y != null).map((p) => p.y)).concat(opt.target != null ? [opt.target] : []).concat(markers.map((m) => m.y));
   const ticks = niceTicks(Math.min(...ys), Math.max(...ys));
   const y0 = ticks[0], y1 = ticks[ticks.length - 1];
   const X = (x) => m.l + (xs.length === 1 ? (W - m.l - m.r) / 2 : xs.indexOf(x) * (W - m.l - m.r) / (xs.length - 1));
@@ -63,11 +64,11 @@ function lineChart(container, opt) {
     el("line", { x1: m.l, x2: W - m.r, y1: Y(opt.target), y2: Y(opt.target), stroke: "var(--muted)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }, svg);
     el("text", { x: W - m.r, y: Y(opt.target) - 5, "text-anchor": "end", fill: "var(--muted)", "font-size": 11 }, svg).textContent = `Mục tiêu ${fmtNum(opt.target)}`;
   }
-  if (opt.marker) {  // mốc mục tiêu: hình thoi + nhãn
-    const mx = X(opt.marker.x), my = Y(opt.marker.y);
+  markers.forEach((mk) => {  // mốc mục tiêu: hình thoi + nhãn
+    const mx = X(mk.x), my = Y(mk.y);
     el("path", { d: `M${mx},${my - 7}L${mx + 7},${my}L${mx},${my + 7}L${mx - 7},${my}Z`, fill: "var(--series-2)", stroke: "var(--panel)", "stroke-width": 2 }, svg);
-    el("text", { x: mx - 10, y: my - 10, "text-anchor": "end", fill: "var(--text-2)", "font-size": 12, "font-weight": 600 }, svg).textContent = opt.marker.label || "";
-  }
+    el("text", { x: mx - 10, y: my - 10, "text-anchor": "end", fill: "var(--text-2)", "font-size": 12, "font-weight": 600 }, svg).textContent = mk.label || "";
+  });
   const cross = el("line", { y1: m.t, y2: H - m.b, stroke: "var(--muted)", "stroke-width": 1, visibility: "hidden" }, svg);
   series.forEach((s, i) => {
     const pts = [...s.points].sort((a, b) => a.x.localeCompare(b.x));
@@ -95,7 +96,7 @@ function lineChart(container, opt) {
     tip.innerHTML = `<b>${esc(x)}</b>` + series.map((s, i) => {
       const p = s.points.find((q) => q.x === x);
       return `<div><span class="sw" style="background:${SERIES_COLORS[i]}"></span>${esc(s.name)}: <b>${p && p.y != null ? fmtNum(p.y, 4) : "chưa có số liệu"}</b> ${esc(p && p.y != null && p.unit || (p && p.y != null ? opt.unit : "") || "")}${p && p.sim ? ' <span class="dq dq-sim">minh hoạ</span>' : ""}</div>`;
-    }).join("") + (opt.marker && opt.marker.x === x ? `<div>${esc(opt.marker.label || "Mục tiêu")}: <b>${fmtNum(opt.marker.y, 4)}</b> ${esc(opt.unit || "")}</div>` : "")
+    }).join("") + markers.filter((mk) => mk.x === x).map((mk) => `<div>${esc(mk.label || "Mục tiêu")}: <b>${fmtNum(mk.y, 4)}</b> ${esc(opt.unit || "")}</div>`).join("")
       + (opt.source ? `<div class="tsrc">Nguồn: ${esc(opt.source)}</div>` : "");
     tip.style.display = "block";
     const left = X(x) * (r.width / W);

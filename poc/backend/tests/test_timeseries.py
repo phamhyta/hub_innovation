@@ -73,7 +73,7 @@ def test_mapping_recompute_flags_only_intended_mismatch(with137):
     assert all(p.status == DataStatus.NEEDS_REVIEW for p in calc if p.warnings)
     assert all(p.status == DataStatus.PUBLISHED for p in calc if not p.warnings)
     q4 = next(p for p in calc if p.indicator.code == "0209" and p.period == "2025-Q4")
-    assert q4.value == 37 and q4.meta["ref_value"] == 34
+    assert q4.value == 40 and q4.meta["ref_value"] == 37
     # chạy lại không nhân bản
     run2 = run_connector(session, "api_dinh")
     assert run2.stats.get("recomputed_new", 0) == 0 and run2.stats["unchanged"] == 192
@@ -94,7 +94,7 @@ def test_timeseries_api_137_monthly_window_and_changes(with137, seeded_client):
 
 def test_timeseries_api_2244_quarterly(seeded_client):
     """Tiêu chí nghiệm thu 4: chỉ tiêu 2244 xem theo quý với QoQ/YoY đúng."""
-    t = seeded_client.get("/api/indicators/0201/timeseries", params={"res": "Q", "window": 8}).json()
+    t = seeded_client.get("/api/indicators/0202/timeseries", params={"res": "Q", "window": 8}).json()
     vals = {p["period"]: p["value"] for p in t["points"]}
     c = t["changes"]
     assert c["period"] == "2025-Q4" and t["simulated"]
@@ -108,7 +108,7 @@ def test_sets_api(with137, seeded_client):
     d = seeded_client.get("/api/sets/2244/indicators", params={"res": "Q", "window": 4}).json()
     items = {x["code"]: x for x in d["items"]}
     assert len(items) == 46
-    assert items["0201"]["res"] == "Q" and not items["0201"]["fallback"]
+    assert items["0202"]["res"] == "Q" and not items["0202"]["fallback"]
     assert items["0101"]["res"] == "Y" and items["0101"]["fallback"]  # không có số quý → số năm
     assert items["0305"]["latest"]["value"] is None and items["0305"]["latest"]["value_text"]
     assert items["0209"]["overlap"] == ["137-M03"]
@@ -119,7 +119,7 @@ def test_sets_api(with137, seeded_client):
 
 def test_reconciliation_api_and_confirm(with137, seeded_client):
     r = seeded_client.get("/api/reconciliation").json()
-    assert r["mismatches"] == 2 and r["pairs"][0]["mismatch"] and len(r["excel_report"]) == 12
+    assert r["mismatches"] == 2 and r["pairs"][0]["mismatch"] and len(r["excel_report"]) == 5
     bad = seeded_client.post("/api/reconciliation/excel/0101/confirm", json={"reviewer": "A", "note": ""})
     assert bad.status_code == 422
     ok = seeded_client.post("/api/reconciliation/excel/0101/confirm", json={"reviewer": "A", "note": "Theo công văn số 1"}).json()

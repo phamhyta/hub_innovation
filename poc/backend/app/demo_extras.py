@@ -30,68 +30,30 @@ YEARS = ["2021", "2022", "2023", "2024", "2025"]
 
 # Chuỗi năm đặt tay cho các chỉ tiêu dùng trong trình diễn (chỉ dùng năm chưa có số thật)
 SERIES: dict[str, dict[str, float]] = {
-    "0303": {"2021": 4.71, "2022": 4.8, "2023": 3.65, "2024": 5.88},
-    "0301": {"2021": 14.6, "2022": 15.1},
-    "0201": {"2021": 41230, "2022": 44180, "2023": 47950, "2024": 50320},
-    "0202": {"2021": 1312, "2022": 1478, "2023": 1655},
-    "0203": {"2021": 402, "2022": 455, "2023": 538},
-    "0209": {"2021": 86, "2022": 94, "2023": 101},
-    "0210": {"2021": 21480, "2022": 24350, "2023": 27120, "2024": 29610},
+    # Báo cáo 27/11 đã có số thật cho 0201–0203, 0209 (2023–2025), 0210, 0301, 0303, 0402, 0404, 0406, 0414,
+    # 0415 (2024), 0423, 0424, 0429 → không còn giả lập. Chỉ giữ năm mà báo cáo không có số.
+    "0209": {"2021": 86, "2022": 94},
     "0207": {"2021": 6.8, "2022": 7.4, "2023": 8.1, "2024": 8.9},
     "0208": {"2021": 410, "2022": 465, "2023": 512, "2024": 560},
-    "0414": {"2023": 4.5, "2024": 32.0},
-    "0416": {"2021": 12.2, "2022": 12.8, "2023": 12.5, "2024": 12.9},
-    "0423": {"2021": 18.6, "2022": 25.4, "2023": 35.2, "2024": 43.6},
-    "0420": {"2021": 82.0, "2022": 85.5, "2023": 88.0, "2024": 90.1},
-    "0421": {"2021": 30.1, "2022": 34.5, "2023": 39.0, "2024": 44.2},
-    "0422": {"2021": 80.4, "2022": 81.6, "2023": 83.0, "2024": 84.5},
-    "0404": {"2021": 15.2, "2022": 17.8, "2023": 20.5, "2024": 23.1},
-    "0406": {"2021": 136.0, "2022": 142.1, "2023": 146.8, "2024": 160.5},
     "0407": {"2021": 31200, "2022": 34100, "2023": 37650, "2024": 40020},
     "0408": {"2021": 4.21, "2022": 4.35, "2023": 4.48, "2024": 4.62},
+    "0415": {"2021": 20.1, "2022": 22.8, "2023": 24.6},
+    "0416": {"2021": 12.2, "2022": 12.8, "2023": 12.5, "2024": 12.9},
     "0418": {"2021": 22.0, "2022": 48.5, "2023": 63.0, "2024": 74.8},
-    "0415": {"2021": 20.1, "2022": 22.8, "2023": 24.6, "2024": 26.3},
+    "0420": {"2021": 32.0, "2022": 36.5, "2023": 39.0, "2024": 41.9},
 }
-UNITS = {"0421": "%", "0422": "điểm (0–100)"}
+UNITS: dict[str, str] = {}
 
-# Mục tiêu (mốc chính sách) – minh hoạ cho tính năng "Tiến độ mục tiêu"
-TARGETS = {"0402": (30.0, 2030)}
+# Mục tiêu: lấy từ bảng mục tiêu quốc gia của báo cáo (sheet `targets`), không còn giả lập
+TARGETS: dict[str, tuple[float, int]] = {}
 
-# Tỷ trọng kinh tế số trong GRDP của một số tỉnh, thành phố (năm 2025)
-PROVINCE_DIGITAL = {"HNI": 18.2, "HCM": 22.0, "HPG": 15.4, "DNG": 16.7, "BNH": 28.5, "TNN": 26.1,
-                    "QNH": 10.4, "CTO": 9.6, "NAN": 7.8, "GLI": 5.2, "KHA": 8.9, "DNI": 12.3}
+# Số liệu tỉnh về kinh tế số: lấy từ Hình 3.8 của báo cáo (fact_province), không còn giả lập
+PROVINCE_DIGITAL: dict[str, float] = {}
 
 
 def _charts(digital_va: dict[str, float]) -> list[dict]:
-    rows: list[dict] = []
-
-    def add(cid, title, series, category, value, unit):
-        rows.append({"chart_id": cid, "title_vi": title, "series": series, "category": category, "value": value, "unit": unit})
-
-    # Năng suất theo khu vực kinh tế
-    for yr, vals in (("2024", (5.1, 4.9, 4.2)), ("2025", (5.9, 6.4, 4.8))):
-        for sec, v in zip(("Nông, lâm, thuỷ sản", "Công nghiệp và xây dựng", "Dịch vụ"), vals):
-            add("D_LP_SECTOR", "Tốc độ tăng năng suất lao động theo khu vực kinh tế", f"Năm {yr}", sec, v, "%")
-    # So sánh quốc tế: NSLĐ theo PPP và cường độ R&D
-    intl = [("Việt Nam", 27.2, 0.42), ("Indonesia", 29.5, 0.28), ("Philippines", 25.8, 0.32),
-            ("Thái Lan", 39.6, 1.21), ("Malaysia", 69.8, 0.95), ("Singapore", 158.4, 2.16)]
-    for name, lp, rd in intl:
-        add("D_INTL_LP_RD", "Năng suất lao động và cường độ R&D: Việt Nam và một số nước ASEAN",
-            "NSLĐ theo PPP (nghìn USD/lao động, 2024)", name, lp, "nghìn USD PPP")
-    for name, lp, rd in intl:
-        add("D_INTL_LP_RD", "Năng suất lao động và cường độ R&D: Việt Nam và một số nước ASEAN",
-            "Chi cho R&D (% GDP, 2023)", name, rd, "% GDP")
-    # Cơ cấu kinh tế số: lõi công nghệ số và số hoá các ngành khác (tổng = 0402)
-    core_share = {"2021": .56, "2022": .55, "2023": .53, "2024": .52, "2025": .5}
-    for yr in YEARS:
-        tot = digital_va.get(yr)
-        if tot is None:
-            continue
-        core = round(tot * core_share[yr], 2)
-        add("D_DIGITAL_STRUCT", "Cơ cấu giá trị tăng thêm của kinh tế số", "Kinh tế số lõi (ngành công nghệ số)", yr, core, "% GDP")
-        add("D_DIGITAL_STRUCT", "Cơ cấu giá trị tăng thêm của kinh tế số", "Số hoá các ngành khác", yr, round(tot - core, 2), "% GDP")
-        add("D_DIGITAL_STRUCT", "Cơ cấu giá trị tăng thêm của kinh tế số", "Tổng (0402)", yr, tot, "% GDP")
-    return rows
+    """Báo cáo 27/11 đã có biểu đồ thật cho năng suất theo khu vực, so sánh quốc tế và cơ cấu kinh tế số."""
+    return []
 
 
 def _point(ind: Indicator, period: str, value: float, unit: str | None, breakdown: str,

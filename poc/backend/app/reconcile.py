@@ -22,7 +22,7 @@ from app.seed_import import TOTAL
 
 ORIGIN = "calc:137"
 THRESHOLD_PCT = 0.5  # lệch quá 0,5% thì cần đối soát
-CUC_PRIORITY = ["seed:S_RPT", "seed:S_XLS", "seed:S_SIM"]
+CUC_PRIORITY = ["seed:S_RPT2", "seed:S_RPT", "seed:S_XLS", "seed:S_SIM"]
 RES_LABEL = {"Q": "quý", "Y": "năm"}
 
 

@@ -6,35 +6,40 @@ from app.analysis import CHART_SPEC, TILE_GRID, build_charts, build_scorecard, v
 from app.models import ChartSeries, ScorecardRow
 
 
-def test_charts_api_has_all_21_with_source_and_unit(seeded_client):
+def test_charts_api_has_all_charts_with_source_and_unit(seeded_client):
     d = seeded_client.get("/api/charts").json()
     ids = {c["chart_id"] for c in d["items"]}
-    assert d["count"] == 21 and ids == {k for k in CHART_SPEC if not k.startswith("D_")}  # D_*: minh hoạ, xem test_demo_extras
+    assert d["count"] == len(CHART_SPEC) == 57 and ids == set(CHART_SPEC)
     for c in d["items"]:
         assert c["figure_ref"], c["chart_id"]
         assert c["unit"], c["chart_id"]
         assert c["source"].startswith("Báo cáo 2244"), c["chart_id"]
         assert c["available"] and c["kind"] != "na" and c["rows"], c["chart_id"]
-        assert c["message"] and c["message"] != c["title"], f"{c['chart_id']}: chưa dựng được tiêu đề thông điệp"
+        if CHART_SPEC[c["chart_id"]][3]:  # biểu đồ có hàm tiêu đề: câu nhận định phải dựng được từ số liệu
+            assert c["message"] and c["message"] != c["title"], f"{c['chart_id']}: chưa dựng được tiêu đề thông điệp"
+    src = {c["chart_id"]: c["source"] for c in d["items"]}
+    assert src["C_LP_SECTOR"] == "Báo cáo 2244 (27/11/2026), Hình 3.3" and src["C_LP_DECOMP"].startswith("Báo cáo 2244 (15/09/2026)")
     assert [c["pillar"] for c in d["items"]] == sorted((c["pillar"] for c in d["items"]),
                                                        key=["input", "output", "efficiency", "impact"].index)
     one = seeded_client.get("/api/charts/C_GERD").json()
-    assert one["kind"] == "column" and [r["category"] for r in one["rows"]] == ["2011", "2021", "2023"]
+    assert one["kind"] == "column" and [r["category"] for r in one["rows"]] == ["2015", "2017", "2019", "2021", "2023"]
     assert seeded_client.get("/api/charts/KHONG_CO").status_code == 404
 
 
 def test_chart_messages_follow_the_data(seeded):
     session, _ = seeded
     msgs = {c["chart_id"]: c["message"] for c in build_charts(session)}
-    assert msgs["C_RENEWABLE"].startswith("Điện tái tạo chiếm 13,1%")
-    assert "79,4%" in msgs["C_WORKFORCE_MIX"]
+    assert msgs["C_RENEWABLE"] == "Điện gió, mặt trời, sinh khối chiếm 25,9% công suất nhưng chỉ 13,1% sản lượng điện"
+    assert "83,1%" in msgs["C_WORKFORCE_MIX"]
+    assert msgs["C_LP_REQUIRED"] == "Để GDP tăng 10%, năng suất lao động cần tăng 8,91% nếu việc làm tăng 1%"
+    assert msgs["C_DIGITAL_PROV"].startswith("Bắc Ninh đạt 46,3% GRDP")
     assert msgs["C_LP_DECOMP"].startswith("Tích luỹ vốn") and "3/4" in msgs["C_LP_DECOMP"]
     assert "chưa đo: kết quả người dùng" in msgs["C_DIGITAL_GOV_CHAIN"]
     # Cục cập nhật số → câu đổi theo, không sửa code
     row = session.scalar(select(ChartSeries).where(ChartSeries.chart_id == "C_RENEWABLE").order_by(ChartSeries.order_no))
-    row.value = 65.076
+    row.value = 30
     session.flush()
-    assert next(c for c in build_charts(session) if c["chart_id"] == "C_RENEWABLE")["message"].startswith("Điện tái tạo chiếm 20%")
+    assert next(c for c in build_charts(session) if c["chart_id"] == "C_RENEWABLE")["message"].startswith("Điện gió, mặt trời, sinh khối chiếm 30% công suất")
 
 
 def test_unknown_or_empty_chart_degrades_gracefully(seeded):
@@ -81,12 +86,12 @@ def test_readiness_matrix_46_by_8(seeded_client):
     d = seeded_client.get("/api/readiness").json()
     assert len(d["dimensions"]) == 8 and len(d["rows"]) == 46
     assert [x["label"] for x in d["dimensions"]][:3] == ["Đầy đủ", "Nhất quán", "Độ phủ"]
-    assert all(len(r["cells"]) == 8 and r["max"] == 16 for r in d["rows"])
+    assert all(len(r["cells"]) == 8 and r["max"] == 2 * sum(c["score"] is not None for c in r["cells"]) for r in d["rows"])
     cells = [c["score"] for r in d["rows"] for c in r["cells"]]
-    assert (cells.count(0), cells.count(1), cells.count(2)) == (155, 88, 125)
+    assert (cells.count(0), cells.count(1), cells.count(2), cells.count(None)) == (52, 127, 141, 48)  # None: không áp dụng
     r0201 = next(r for r in d["rows"] if r["code"] == "0201")
-    assert r0201["total"] == sum(c["score"] for c in r0201["cells"])
-    assert len(d["status_summary"]) == 2 and sum(i["count"] for i in d["status_summary"][0]["items"]) == 46
+    assert r0201["total"] == sum(c["score"] or 0 for c in r0201["cells"])
+    assert len(d["status_summary"]) == 1 and sum(i["count"] for i in d["status_summary"][0]["items"]) == 46
 
 
 def test_provinces_no_ranking_and_tile_map(seeded_client):

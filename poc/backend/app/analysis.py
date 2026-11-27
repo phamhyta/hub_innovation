@@ -219,33 +219,145 @@ def _m_intl(rows):
     return f"Thứ hạng cao nhất: {best[1]}, hạng {vnum(best[2], 0)}/{vnum(best[3], 0)}"
 
 
+def _vn_row(rows):
+    return next((r for r in rows if str(r["category"]).startswith("Việt Nam")), None)
+
+
+def _m_hl(subject: str, unit: str = "", d: int = 2) -> Callable:
+    """So sánh quốc tế: giá trị của Việt Nam và nền kinh tế cao nhất trong nhóm."""
+    def f(rows):
+        rs = [r for r in rows if r["value"] is not None]
+        vn, top = _vn_row(rs), max(rs, key=lambda r: r["value"])
+        u = f" {unit}" if unit and not unit.startswith("%") else unit
+        return f"{subject} của Việt Nam: {vnum(vn['value'], d)}{u}; cao nhất nhóm: {top['category']} {vnum(top['value'], d)}{u}"
+    return f
+
+
+def _m_change(label: str, unit: str = "", d: int = 2) -> Callable:
+    """Chuỗi theo năm (chuỗi đầu tiên): tăng/giảm từ năm đầu tới năm cuối."""
+    def f(rows):
+        rs = next(iter(_by(rows, "series").values()))
+        a, b = rs[0], rs[-1]
+        verb, prep = ("tăng", "lên") if b["value"] >= a["value"] else ("giảm", "xuống")
+        u = unit if unit.startswith("%") else (f" {unit}" if unit else "")
+        return f"{label} {verb} từ {vnum(a['value'], d)}{u} ({a['category']}) {prep} {vnum(b['value'], d)}{u} ({b['category']})"
+    return f
+
+
+def _m_lp_sector(rows):
+    last = {r["series"]: r["value"] for r in rows if r["category"] == max(x["category"] for x in rows)}
+    parts = "; ".join(f"{_lower1(k)} {vnum(v)}%" for k, v in sorted(last.items(), key=lambda x: -x[1]))
+    return f"Năm {max(x['category'] for x in rows)}, năng suất tăng ở cả ba khu vực: {parts}"
+
+
+def _m_required(rows):
+    r = next((x for x in rows if x["category"] == "+1%"), rows[len(rows) // 2])
+    return f"Để GDP tăng 10%, năng suất lao động cần tăng {vnum(r['value'])}% nếu việc làm tăng 1%"
+
+
+def _m_split(rows):
+    total = sum(r["value"] for r in rows)
+    top = max(rows, key=lambda r: r["value"])
+    return f"{top['category']} chiếm {_pct(top['value'], total, 0)}% giá trị tăng thêm kinh tế số"
+
+
+def _m_prov(rows):
+    rs = [r for r in rows if not r["category"].startswith("Toàn quốc")]
+    hi, lo = max(rs, key=lambda r: r["value"]), min(rs, key=lambda r: r["value"])
+    return f"{hi['category']} đạt {vnum(hi['value'])}% GRDP, {lo['category']} {vnum(lo['value'])}%; phần lớn tỉnh ở mức 6–10%"
+
+
+def _m_contracts(rows):
+    last = max(r["category"] for r in rows)
+    v = {r["series"]: r["value"] for r in rows if r["category"] == last}
+    tot = next(x for k, x in v.items() if k.startswith("Tổng"))
+    inw = v.get("Từ nước ngoài vào VN")
+    return f"Năm {last} có {vnum(tot, 0)} hợp đồng chuyển giao, {vnum(inw, 0)} hợp đồng là chuyển giao vào Việt Nam"
+
+
+def _m_renew(rows):
+    v = {r["category"]: r["value"] for r in rows}
+    cap = next(x for k, x in v.items() if "công suất" in k)
+    gen = next(x for k, x in v.items() if "sản lượng" in k)
+    return f"Điện gió, mặt trời, sinh khối chiếm {vnum(cap)}% công suất nhưng chỉ {vnum(gen)}% sản lượng điện"
+
+
+def _m_ambition(rows):
+    parts = []
+    for s, rs in _by(rows, "series").items():
+        parts.append(f"{_lower1(s.split(' (')[0])} {vnum(rs[0]['value'])}% so với {vnum(rs[-1]['value'])}%")
+    return "Khoảng cách tới mục tiêu: " + "; ".join(parts)
+
+
+def _m_pub_split(rows):
+    v = {r["category"]: r["value"] for r in rows}
+    return f"{vnum(v.get('Quốc tế'), 0)} bài quốc tế và {vnum(v.get('Trong nước'), 0)} bài trong nước năm 2025, báo cáo riêng, không cộng gộp"
+
+
 # chart_id → (nhóm, cách vẽ, chỉ tiêu liên quan, hàm tiêu đề)
+# Biểu đồ có figure_ref "Hình …" lấy từ báo cáo bản 27/11; "Fig …" từ bản 15/09.
 CHART_SPEC: dict[str, tuple[str, str, list[str], Callable | None]] = {
+    # Đầu vào
     "C_WORKFORCE_MIX": ("input", "hbar", ["0101"], _m_top_share("nhân lực STID")),
     "C_DIGITAL_ENT": ("input", "hbar", ["0101"], _m_top_share("lao động trong doanh nghiệp công nghệ số")),
-    "C_INVEST_HEADLINE": ("input", "tiles", ["0102"], _m_invest),
-    "C_GERD": ("input", "column", ["0102"], _m_gerd),
-    "C_PUB_SPLIT": ("output", "segbar", ["0201"], _m_pub),
-    "C_ASEAN_BENCH": ("output", "dot_facet", ["0201", "0202"], _m_asean),
+    "C_RESEARCHERS": ("input", "hbar_hl", ["0101"], _m_hl("Mật độ nhà nghiên cứu", "người/triệu dân")),
+    "C_GERD": ("input", "column", ["0102"], _m_change("Chi R&D/GDP", "%")),
+    "C_RD_INTL": ("input", "hbar_hl", ["0102"], _m_hl("Chi R&D/GDP", "%")),
+    # Kết quả
+    "C_PUB_SPLIT": ("output", "segbar", ["0201"], _m_pub_split),
+    "C_PUB_TREND": ("output", "line", ["0201"], _m_change("Công bố quốc tế", "bài")),
+    "C_PUB_ASEAN": ("output", "hbar_hl", ["0201"], _m_hl("Công bố quốc tế năm 2025", "bài")),
+    "C_PUB_FIELDS": ("output", "dot", ["0201"], None),
+    "C_PUB_GROWTH": ("output", "hbar", ["0201"], None),
+    "C_PAT_APPS": ("output", "line", ["0202"], _m_change("Đơn sáng chế", "đơn")),
+    "C_PAT_GRANTS": ("output", "line", ["0203"], _m_change("Bằng sáng chế cấp", "văn bằng")),
+    "C_PAT_INST": ("output", "column", ["0202"], None),
+    "C_PAT_ASEAN": ("output", "hbar_facet", ["0202"], None),
+    "C_PVP": ("output", "column", ["0204", "0205"], None),
+    "C_WOMEN_PCT": ("output", "hbar_hl", ["0202"], _m_hl("Tỷ lệ nữ nhà sáng chế trong đơn PCT", "%")),
+    "C_TRAINED": ("output", "column", ["0206"], None),
+    "C_TT_CONTRACTS": ("output", "stack", ["0209"], _m_contracts),
+    "C_TT_VALUE": ("output", "column", ["0210"], _m_change("Giá trị hợp đồng chuyển giao", "nghìn tỷ đồng")),
     "C_TT_DIRECTION": ("output", "hbar_facet", ["0209", "0210"], _m_tt),
-    "C_KNOWLEDGE_VALUE": ("output", "chain", ["0202", "0203", "0207", "0208"], _m_knowledge),
-    "C_STID_GDP": ("efficiency", "line", ["0301", "0402"], _m_trend("Tỷ trọng STID trong GDP")),
+    # Hiệu quả
+    "C_STID_GDP": ("efficiency", "line", ["0301"], _m_change("Tỷ trọng STID trong GDP", "%")),
+    "C_LP_TREND": ("efficiency", "line", ["0303"], _m_change("Tốc độ tăng năng suất lao động", "%")),
+    "C_LP_SECTOR": ("efficiency", "line", ["0303"], _m_lp_sector),
+    "C_LP_OWNERSHIP": ("efficiency", "line", ["0303"], None),
+    "C_LP_REQUIRED": ("efficiency", "column", ["0303"], _m_required),
+    "C_LP_PPP": ("efficiency", "hbar_hl", ["0303"], _m_hl("Năng suất lao động", "nghìn USD PPP")),
     "C_LP_DECOMP": ("efficiency", "stack", ["0302", "0303"], _m_lp),
     "C_NEW_PRODUCT": ("efficiency", "dot", ["0304"], _m_new_product),
     "C_EFFICIENCY": ("efficiency", "column", ["0305"], _m_efficiency),
+    "C_AMBITION": ("efficiency", "hbar_facet", ["0303", "0402", "0102"], _m_ambition),
+    # Tác động
     "C_DIGITAL_VA": ("impact", "line", ["0402"], _m_trend("Giá trị tăng thêm kinh tế số", " GDP")),
+    "C_DIGITAL_TYPE": ("impact", "segbar", ["0402"], _m_split),
+    "C_DIGITAL_SECTOR": ("impact", "segbar", ["0402"], None),
+    "C_DIGITAL_PROV": ("impact", "hbar_list", ["0402"], _m_prov),
     "C_DIGITAL_VA_REGION": ("impact", "dot", ["0401", "0402"], _m_region),
+    "C_SECTOR_SHARES": ("impact", "dot", ["0403"], None),
     "C_SECTOR_SLOPE": ("impact", "slope", ["0403"], _m_slope),
+    "C_ICT_EXPORT": ("impact", "column", ["0406"], _m_change("Xuất khẩu sản phẩm CNTT", "tỷ USD")),
+    "C_DIGITAL_ZONES": ("impact", "hbar", ["0404"], None),
     "C_SCALE_DEPTH": ("impact", "contrast", ["0405", "0406"], _m_scale_depth),
+    "C_STID_EMP": ("impact", "hbar", ["0408"], None),
+    "C_HDI": ("impact", "line", ["0429"], _m_change("HDI (số quốc gia)", "", 3)),
+    "C_HDI_REGION": ("impact", "dot", ["0429"], None),
+    "C_5G": ("impact", "hbar_hl", ["0414"], None),
+    "C_NONCASH": ("impact", "column", ["0415"], None),
+    "C_NONCASH_GROWTH": ("impact", "dot", ["0415"], None),
     "C_GROWTH_ENERGY": ("impact", "bubble", [], _m_growth),
-    "C_RENEWABLE": ("impact", "part", ["0416"], _m_renewable),
+    "C_RENEWABLE": ("impact", "hbar", ["0416"], _m_renew),
+    "C_LOWCARBON": ("impact", "hbar_hl", ["0416"], None),
+    "C_EGDI": ("impact", "hbar_hl", ["0426"], _m_hl("EGDI 2024", "", 3)),
+    "C_EGDI_COMP": ("impact", "hbar", ["0426"], None),
+    "C_VNEID_ORG": ("impact", "hbar", ["0419"], None),
+    "C_NDXP": ("impact", "line", ["0424"], _m_change("Giao dịch NDXP", "tỷ giao dịch", 3)),
+    "C_E2E": ("impact", "line", ["0423"], _m_change("Hồ sơ trực tuyến toàn trình", "%")),
     "C_DIGITAL_GOV_CHAIN": ("impact", "chain", ["0414", "0418", "0425", "0424", "0415", "0423", "0422"], _m_chain),
     "C_INCLUSION": ("impact", "tiles", ["0408"], _m_inclusion),
     "C_INTL_INDEX": ("impact", "rank", ["0426", "0427", "0428", "0429"], _m_intl),
-    # dữ liệu minh hoạ cho trình diễn (app/demo_extras.py)
-    "D_LP_SECTOR": ("efficiency", "column", ["0303"], None),
-    "D_INTL_LP_RD": ("efficiency", "hbar_facet", ["0303", "0102"], None),
-    "D_DIGITAL_STRUCT": ("impact", "stack", ["0402"], None),
 }
 SIM_FIGURE = "Minh hoạ"
 
@@ -255,7 +367,9 @@ def _source(ref: str | None) -> str:
         return "Dữ liệu minh hoạ (giả lập)"
     if not ref:
         return SOURCE_PREFIX
-    return f"{SOURCE_PREFIX}, {ref.replace('Fig', 'Hình')}"
+    if ref.startswith(("Hình", "Phụ lục", "Bảng 0", "Hộp")):  # báo cáo bản 27/11
+        return f"{SOURCE_PREFIX} (27/11/2026), {ref}"
+    return f"{SOURCE_PREFIX} (15/09/2026), {ref.replace('Fig', 'Hình')}"
 
 
 def build_charts(session: Session) -> list[dict]:
@@ -315,6 +429,7 @@ READINESS_HELP = {
     "Denominator": "Có mẫu số phù hợp để tính tỷ lệ.",
     "Time-series depth": "Số kỳ có số liệu so sánh được theo thời gian.",
     "Disaggregation": "Có số liệu theo các phân tổ cần thiết (ngành, địa bàn, giới tính…).",
+    "Source traceability": "Xác định và ghi rõ nguồn, kỳ và cách đo của số liệu.",
     "Independent validation": "Có nguồn độc lập để đối chiếu, kiểm chứng.",
     "International comparability": "Phương pháp tương thích với chuẩn quốc tế, so sánh được giữa các nước.",
 }
@@ -324,7 +439,7 @@ READINESS_LEVELS = [{"score": 0, "label": "Không đủ"}, {"score": 1, "label":
 def _limit_vi(ind: Indicator) -> str | None:
     from app.indicator_explain import EXPLAIN, LIMIT_VI
 
-    return (EXPLAIN.get(ind.code) or (None, None, None))[2] or LIMIT_VI.get(ind.code)
+    return LIMIT_VI.get(ind.code) or (EXPLAIN.get(ind.code) or (None, None, None))[2]
 
 
 def build_readiness(session: Session) -> dict:
@@ -342,7 +457,8 @@ def build_readiness(session: Session) -> dict:
             "code": i.code, "name": i.name, "name_en": i.name_en, "pillar": i.pillar.value if i.pillar else None,
             "pillar_label": PILLARS.get(i.pillar.value) if i.pillar else None, "data_status": i.data_status,
             "limitation": _limit_vi(i) or i.limitation, "limitation_vi": bool(_limit_vi(i)),
-            "total": sum(scores) if scores else None, "max": 2 * len(dims),
+            # chiều "không áp dụng" (vd. mẫu số của chỉ tiêu đếm) không tính vào điểm tối đa
+            "total": sum(scores) if scores else None, "max": 2 * (sum(1 for d in dims if d in c and c[d].score is not None) or len(dims)),
             "cells": [{"dimension": d, "score": c[d].score, "level_vi": c[d].level_vi} if d in c else
                       {"dimension": d, "score": None, "level_vi": None} for d in dims],
         })

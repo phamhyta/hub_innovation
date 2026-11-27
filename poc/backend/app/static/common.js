@@ -92,7 +92,7 @@ function onSeg(id, fn) {
 
 // ---------- nhãn nguồn thuần Việt ----------
 const SOURCE_NAMES = { gii: "WIPO – GII", egdi: "UN – EGDI", hdi: "UNDP – HDI", ipvn: "Cục SHTT", openalex: "OpenAlex", worldbank: "World Bank", neac: "NEAC", api_dinh: "API thống kê – bộ 137" };
-const SEED_NAMES = { S_RPT: "Báo cáo 2244 (15/09)", S_XLS: "Bảng kết quả của Cục (01/09)", S_SIM: "Dữ liệu minh hoạ", S_DEMO: "Dữ liệu minh hoạ", CUC: "Số liệu tổng hợp của Cục" };
+const SEED_NAMES = { S_RPT2: "Báo cáo 2244 (27/11)", S_RPT: "Báo cáo 2244 (15/09)", S_XLS: "Bảng kết quả của Cục (01/09)", S_SIM: "Dữ liệu minh hoạ", S_DEMO: "Dữ liệu minh hoạ", CUC: "Số liệu tổng hợp của Cục" };
 const SOURCE_KIND = { seed: ["Số liệu của Cục", "var(--primary)"], agency: ["Đơn vị nộp", "var(--series-3)"], crawler: ["Tự động", "var(--series-1)"], doc: ["Tài liệu", "var(--series-2)"], external: ["Dữ liệu ngoài", "#7C3AED"], calc: ["Tự tính", "#98A2B3"] };
 function originLabel(o) {
   const [kind, ...rest] = String(o || "").split(":"), r = rest.join(":");

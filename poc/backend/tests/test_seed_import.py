@@ -9,6 +9,9 @@ from sqlalchemy import create_engine, func, select, text
 from app.config import settings
 from app.db import SchemaOutdated, init_db, missing_columns
 from app.models import (
+    DashboardCard,
+    NationalTarget,
+    ReportFinding,
     ChartSeries,
     DataPoint,
     DataRelease,
@@ -50,15 +53,18 @@ def _edit_copy(tmp_path, fn):
 def test_import_counts_and_tables(seeded):
     session, r = seeded
     assert r.indicators_updated == 46
-    assert r.by_sheet == {"fact_observation": {"new": 108}, "fact_sim_quarterly": {"new": 228},
-                          "fact_province": {"new": 162}}
+    assert r.by_sheet == {"fact_observation": {"new": 195}, "fact_sim_quarterly": {"new": 216},
+                          "fact_province": {"new": 168}}
     assert r.observations["removed"] == 0 and not r.warnings
-    assert len(_current_seed(session)) == 498
+    assert len(_current_seed(session)) == 579
     assert session.scalar(select(func.count()).select_from(Region)) == 35
     assert session.scalar(select(func.count()).select_from(ReadinessScore)) == 46 * 8
     assert session.scalar(select(func.count()).select_from(KpiCard)) == 15
-    assert session.scalar(select(func.count(func.distinct(ChartSeries.chart_id)))) == 21
-    assert session.scalar(select(func.count()).select_from(Reconciliation)) == 12
+    assert session.scalar(select(func.count(func.distinct(ChartSeries.chart_id)))) == 57
+    assert session.scalar(select(func.count()).select_from(Reconciliation)) == 5
+    assert session.scalar(select(func.count()).select_from(NationalTarget)) == 12
+    assert session.scalar(select(func.count()).select_from(DashboardCard)) == 12
+    assert session.scalar(select(func.count()).select_from(ReportFinding)) == 9
     assert session.scalar(select(func.count()).select_from(DataRelease)) == 1
 
 
@@ -66,8 +72,11 @@ def test_real_values_status_and_metadata(seeded):
     session, _ = seeded
     p = _point(session, "0101", "2025")
     assert p.value == 2499736 and p.unit == "người"
-    assert p.data_status == "updating" and not p.is_simulated and p.status == DataStatus.PUBLISHED
+    assert p.data_status == "official_caveat" and not p.is_simulated and p.status == DataStatus.PUBLISHED
     assert p.origin == "seed:S_RPT" and "Annex A" in p.excerpt and p.source.domain == "seed"
+    # số của báo cáo bản 27/11 thay số bản 15/09
+    q = _point(session, "0102", "2025")
+    assert q.value == 26686 and q.origin == "seed:S_RPT2"
     ind = session.scalar(select(Indicator).where(Indicator.code == "0101"))
     assert ind.indicator_set == "2244" and ind.name_en.startswith("Human resources")
     assert ind.aggregation_rule == "last" and ind.visibility == "public" and ind.frequency == "Y"
@@ -79,19 +88,21 @@ def test_real_values_status_and_metadata(seeded):
 def test_simulated_and_province_points_are_flagged(seeded):
     session, _ = seeded
     sim = session.scalars(select(DataPoint).where(DataPoint.origin == "seed:S_SIM")).all()
-    assert len(sim) == 228
+    assert len(sim) == 216
     assert all(p.is_simulated and p.data_status == "simulated" and p.period_type == "Q" for p in sim)
     prov = session.scalars(select(DataPoint).where(DataPoint.region_code != "VN",
                                                    DataPoint.origin.startswith("seed:"))).all()
-    assert len(prov) == 162 and all(p.data_status == "reported_unvalidated" for p in prov)
+    assert len(prov) == 168
+    assert sum(p.data_status == "reported_unvalidated" for p in prov) == 162  # tỉnh tự báo cáo (file Excel)
+    assert {p.region_code for p in prov if p.data_status == "estimate"} == {"BNH", "TNN", "PTO", "HPG", "HNI", "HCM"}  # Hình 3.8
     assert all(p.geography != "Toàn quốc" for p in prov)
 
 
 def test_reimport_is_idempotent(seeded):
     session, _ = seeded
     r2 = import_seed(session, settings.seed_path)
-    assert r2.observations == {"unchanged": 498, "removed": 0}
-    assert len(_current_seed(session)) == 498
+    assert r2.observations == {"unchanged": 579, "removed": 0}
+    assert len(_current_seed(session)) == 579
 
 
 def test_changed_file_updates_and_keeps_history(seeded, tmp_path):
@@ -123,7 +134,7 @@ def test_changed_file_updates_and_keeps_history(seeded, tmp_path):
 def test_dry_run_writes_nothing(loaded):
     session, _ = loaded
     r = import_seed(session, settings.seed_path, dry_run=True)
-    assert r.observations["new"] == 498 and r.release_id is None
+    assert r.observations["new"] == 579 and r.release_id is None
     assert session.scalar(select(func.count()).select_from(DataPoint)) == 0
     assert session.scalar(select(func.count()).select_from(DataRelease)) == 0
 
@@ -148,8 +159,8 @@ def test_api_traceability(seeded_client):
         for p in h["series"]:
             assert p["origin"] and p["data_status"] and p["period"]
             assert not p["is_simulated"]  # giá trị tiêu biểu không dùng số minh hoạ
-    s = seeded_client.get("/api/indicators/0201/series").json()
-    assert s["headline"]["latest"]["value"] == 52848 and s["headline"]["latest"]["period"] == "2025"
+    s = seeded_client.get("/api/indicators/0202/series").json()
+    assert s["headline"]["latest"]["value"] == 2587 and s["headline"]["latest"]["period"] == "2025"
     sim = [x for x in s["series"] if x["origin"] == "seed:S_SIM"]
     assert sim and sim[0]["simulated"] and all(p["data_status"] == "simulated" for p in sim[0]["points"])
     pts = seeded_client.get("/api/indicators/0101/data").json()

@@ -14,7 +14,7 @@ def test_home_kpi_cards_follow_seed(seeded_client):
     assert len(cards) == 15  # đúng số dòng sheet kpi_cards, không ghi cứng
     first = cards[0]
     assert first["title"] == "Nhân lực STID" and first["value_display"] == "2,50 triệu người"
-    assert first["data_status"] == "updating" and first["indicator_code"] == "0101" and first["indicator_name"]
+    assert first["data_status"] == "official_caveat" and first["indicator_code"] == "0101" and first["indicator_name"]
     by_code = {c["indicator_code"]: c for c in cards}
     assert len(by_code["0402"]["spark"]) == 5  # GTTT kinh tế số 2021–2025
     assert by_code["0101"]["spark"] == []  # chỉ một kỳ → không vẽ sparkline
@@ -25,9 +25,14 @@ def test_home_kpi_cards_follow_seed(seeded_client):
 def test_home_status_summary_and_iooi(seeded_client):
     h = seeded_client.get("/api/home").json()
     groups = {g["classification"]: g for g in h["status_summary"]}
-    assert len(groups) == 2 and all(g["total"] == 46 for g in groups.values())
-    calc = groups["Tình trạng tính toán (Bảng 1.4)"]["items"]
-    assert [(x["label"], x["count"]) for x in calc][0] == ("Đáp ứng yêu cầu tính toán", 33)
+    assert len(groups) == 1 and all(g["total"] == 46 for g in groups.values())
+    calc = groups["Tình trạng báo cáo 46 chỉ tiêu (Bảng 1.6, bản 27/11)"]["items"]
+    assert [(x["label"], x["count"]) for x in calc] == [("Chính thức", 20), ("Đang cập nhật", 7), ("Thiếu dữ liệu", 18), ("Chưa có số liệu", 1)]
+    # bảng mục tiêu quốc gia, thẻ 0.3 và 9 phát hiện của báo cáo 27/11
+    assert len(h["targets"]) == 12 and {t["status"] for t in h["targets"]} >= {"Achieved", "Large gap", "Not measurable"}
+    head = {c["code"]: c for c in h["headline"]}
+    assert head["0402"]["why"].startswith("Mục tiêu khoảng 30%") and [t["year"] for t in head["0402"]["targets"]] == [2026, 2030]
+    assert [x["text"] for x in h["highlights"]][0].startswith("Năng suất đang tăng tốc")
     assert [b["label"] for b in h["iooi"]] == ["Đầu vào", "Kết quả", "Hiệu quả", "Tác động"]
     assert [len(b["indicators"]) for b in h["iooi"]] == [2, 10, 5, 29]
     assert all(x["data_status"] for b in h["iooi"] for x in b["indicators"])
@@ -50,7 +55,10 @@ def test_indicator_detail_annex_and_readiness(seeded_client):
     assert d["latest_result_text"].startswith("2,499,736") and d["recommendation"] and d["limitation"]
     assert d["stage"] == "Đầu vào" and d["frequency"] == "Y" and d["lead_agency_text"]
     r = d["readiness"]
-    assert len(r) == 8 and r[0]["label"] == "Đầy đủ" and {x["score"] for x in r} <= {0, 1, 2}
+    assert len(r) == 8 and r[0]["label"] == "Đầy đủ" and {x["score"] for x in r} <= {0, 1, 2, None}  # None: không áp dụng
+    x = d["explain"]
+    assert x["from_report"] and x["what"].startswith("Người làm việc trong các tổ chức") and x["limit"].startswith("Số nhân lực")
+    assert seeded_client.get("/api/indicators/0402/series").json()["targets"][0]["value"] == 14.5
     assert all(x["level_vi"] for x in r)
 
 
@@ -66,5 +74,5 @@ def test_cuc_sources_merged_into_one_series(seeded_client):
     cuc = [s for s in d["series"] if s["origin"] == "seed:CUC" and s["breakdown"] == "Tổng số"]
     assert len(cuc) == 1
     pts = {p["period"]: p for p in cuc[0]["points"]}
-    assert set(pts) == {"2024", "2025"}
-    assert pts["2024"]["origin"] == "seed:S_RPT" and pts["2025"]["origin"] == "seed:S_XLS"
+    assert set(pts) == {"2021", "2022", "2023", "2024", "2025"}
+    assert pts["2024"]["origin"] == "seed:S_RPT2" and pts["2025"]["origin"] == "seed:S_RPT2"

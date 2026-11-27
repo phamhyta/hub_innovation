@@ -577,6 +577,57 @@ class Reconciliation(Base):
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class NationalTarget(Base):
+    """Mục tiêu quốc gia và tiến độ theo báo cáo 2244 (Bảng 0.1 bản 27/11, sheet `targets`)."""
+
+    __tablename__ = "national_targets"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_no: Mapped[int] = mapped_column(Integer, default=0)
+    indicator_code: Mapped[str] = mapped_column(String(32), index=True)
+    target_vi: Mapped[str] = mapped_column(Text)
+    target_en: Mapped[str | None] = mapped_column(Text)
+    value: Mapped[float | None] = mapped_column(Float)
+    unit: Mapped[str | None] = mapped_column(String(64))
+    kind: Mapped[str] = mapped_column(String(16), default="level")  # level | growth
+    year: Mapped[int | None] = mapped_column(Integer)
+    source_doc: Mapped[str | None] = mapped_column(String(255))
+    result_2025: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str | None] = mapped_column(String(32))
+    status_vi: Mapped[str | None] = mapped_column(String(64))
+    implication_vi: Mapped[str | None] = mapped_column(Text)
+
+
+class DashboardCard(Base):
+    """Thẻ "đo lường gì / vì sao quan trọng" của báo cáo (mục 0.3 bản 27/11, sheet `dashboard_cards`)."""
+
+    __tablename__ = "dashboard_cards"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_no: Mapped[int] = mapped_column(Integer, default=0)
+    indicator_code: Mapped[str] = mapped_column(String(32), index=True)
+    codes: Mapped[str | None] = mapped_column(String(64))
+    title: Mapped[str] = mapped_column(String(255))
+    value_display: Mapped[str | None] = mapped_column(String(255))
+    context: Mapped[str | None] = mapped_column(String(255))
+    measures_vi: Mapped[str | None] = mapped_column(Text)
+    why_vi: Mapped[str | None] = mapped_column(Text)
+
+
+class ReportFinding(Base):
+    """Phát hiện chính của báo cáo (mục 0.4 bản 27/11, sheet `findings`)."""
+
+    __tablename__ = "report_findings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    no: Mapped[int] = mapped_column(Integer)
+    topic: Mapped[str | None] = mapped_column(String(32))
+    title_vi: Mapped[str] = mapped_column(Text)
+    evidence_vi: Mapped[str | None] = mapped_column(Text)
+    meaning_vi: Mapped[str | None] = mapped_column(Text)
+    indicator_codes: Mapped[str | None] = mapped_column(String(255))
+
+
 class Narrative(Base):
     """Đoạn văn bản biên tập (vd. "Phát hiện chính"), theo mục và ngôn ngữ."""
 

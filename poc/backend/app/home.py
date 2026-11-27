@@ -11,7 +11,10 @@ from sqlalchemy.orm import Session
 
 from app.analytics import PILLAR_ORDER, headlines
 from app.models import (
+    DashboardCard,
     DataRelease,
+    NationalTarget,
+    ReportFinding,
     Framework,
     Indicator,
     KpiCard,
@@ -33,6 +36,8 @@ STATUS_SUMMARY_VI = {
     "Estimate": ("Ước tính", "est"),
     "Not calculable under current approach": ("Không tính được theo cách hiện tại", "none2"),
     "Not yet published": ("Chưa công bố", "prov"),
+    "Insufficient data": ("Thiếu dữ liệu", "none"),
+    "No data": ("Chưa có số liệu", "none2"),
 }
 
 # Khung chuỗi kết quả I-O-O-I (spec §6.2, Fig 1.1)
@@ -77,6 +82,7 @@ READINESS_VI = {
     "Denominator": "Mẫu số",
     "Time-series depth": "Độ dài chuỗi",
     "Disaggregation": "Phân tổ",
+    "Source traceability": "Truy xuất nguồn",
     "Independent validation": "Kiểm chứng độc lập",
     "International comparability": "So sánh quốc tế",
 }
@@ -129,11 +135,56 @@ def status_groups(session: Session) -> list[dict]:
     return list(groups.values())
 
 
+TARGET_TONE = {"Achieved": "ok", "Ahead": "ok", "On track": "ok", "Within reach": "est", "Partly met": "warn",
+               "Gap": "warn", "Large gap": "err", "Not measurable": "none"}
+
+
+def targets_of(session: Session, code: str | None = None) -> list[dict]:
+    q = select(NationalTarget).order_by(NationalTarget.order_no)
+    if code:
+        q = q.where(NationalTarget.indicator_code == code)
+    return [{"code": t.indicator_code, "target": t.target_vi, "value": t.value, "unit": t.unit, "kind": t.kind,
+             "year": t.year, "source": t.source_doc, "result": t.result_2025, "status": t.status,
+             "status_vi": t.status_vi, "tone": TARGET_TONE.get(t.status or "", "none"), "implication": t.implication_vi}
+            for t in session.scalars(q)]
+
+
+def cards_by_code(session: Session) -> dict[str, DashboardCard]:
+    """Thẻ mục 0.3 của báo cáo theo từng mã (một thẻ có thể gồm nhiều mã, vd. "0101 · 0408")."""
+    out: dict[str, DashboardCard] = {}
+    for c in session.scalars(select(DashboardCard).order_by(DashboardCard.order_no)):
+        for code in [c.indicator_code] + [x.strip() for x in (c.codes or "").split("·")]:
+            if code and code not in out:
+                out[code] = c
+    return out
+
+
+def findings_of(session: Session) -> list[dict]:
+    return [{"no": f.no, "topic": f.topic, "title": f.title_vi, "evidence": f.evidence_vi, "meaning": f.meaning_vi,
+             "codes": [c.strip() for c in (f.indicator_codes or "").split(",") if c.strip()]}
+            for f in session.scalars(select(ReportFinding).order_by(ReportFinding.no))]
+
+
+# điểm nhấn trang chủ ↔ phát hiện của báo cáo (mục 0.4): năng suất = 1, tri thức = 3, kinh tế số = 6
+HIGHLIGHT_FINDING = {"nang-suat": 1, "tri-thuc": 3, "kinh-te-so": 6}
+
+
+def highlights(session: Session, by_code: dict) -> list[dict]:
+    fs = {f["no"]: f for f in findings_of(session)}
+    out = []
+    for k, t, x, cs in HIGHLIGHTS:
+        f = fs.get(HIGHLIGHT_FINDING[k])
+        out.append({"key": k, "title": t, "text": f["title"] if f else x,
+                    "codes": [c for c in (f["codes"] if f else cs) if c in by_code]})
+    return out
+
+
 def headline_cards(session: Session, inds: dict[str, Indicator]) -> list[dict]:
     """Chuỗi theo NĂM của 6 thẻ chính (có số minh hoạ cho năm thiếu, gắn cờ simulated) – giao diện chọn năm."""
     from app.indicator_ts import indicator_timeseries
 
     out = []
+    cards = cards_by_code(session)
     for code, title, link_label, anchor in HEADLINE_CARDS:
         ind = inds.get(code)
         if ind is None:
@@ -141,7 +192,10 @@ def headline_cards(session: Session, inds: dict[str, Indicator]) -> list[dict]:
         t = indicator_timeseries(session, ind, "Y", None)
         pts = [{"year": p["period"], "value": p["value"], "simulated": p["simulated"], "data_status": p["data_status"]}
                for p in t["points"] if p["value"] is not None] if t["res"] == "Y" else []
+        card = cards.get(code)
         out.append({"code": code, "title": title, "name": ind.name, "unit": t["unit"] or ind.unit, "points": pts,
+                    "measures": card.measures_vi if card else None, "why": card.why_vi if card else None,
+                    "targets": [x for x in targets_of(session, code) if x["kind"] == "level"],
                     "data_status": ind.data_status, "link": f"/indicator?code={code}{anchor}", "link_label": link_label,
                     "target": {"value": ind.target_value, "year": ind.target_year} if ind.target_value is not None else None})
     return out
@@ -187,7 +241,8 @@ def build_home(session: Session) -> dict:
     return {
         "headline": heads,
         "headline_years": head_years,
-        "highlights": [{"key": k, "title": t, "text": x, "codes": [c for c in cs if c in by_code]} for k, t, x, cs in HIGHLIGHTS],
+        "highlights": highlights(session, by_code),
+        "targets": targets_of(session),
         "mechanism": MECHANISM,
         "resource_cards": [c for c in cards if c["pillar"] in {p.value for p in RESOURCE_PILLARS}],
         "updated_at": release.created_at if release else None,

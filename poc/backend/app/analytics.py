@@ -41,6 +41,8 @@ MATRIX_YEARS = 8
 def origin_rank(origin: str, confidence: str | None = None) -> tuple:
     if origin == "seed:S_DEMO":  # dữ liệu minh hoạ (app/demo_extras.py): luôn nhường mọi số thật
         return 99, "Z"
+    if origin in SEED_PRIORITY:  # số của Cục: bản báo cáo mới nhất đứng trước
+        return -10 + SEED_PRIORITY.index(origin), (confidence or "Z")[:1]
     kind = origin.split(":", 1)[0]
     order = {"seed": -1, "agency": 0, "crawler": 1, "doc": 2, "calc": 3}.get(kind, 9)
     return order, (confidence or "Z")[:1]
@@ -63,7 +65,7 @@ def origin_label(origin: str) -> str:
 
 # Số của Cục từ báo cáo và từ bảng Excel được gộp thành một chuỗi khi hiển thị (ưu tiên báo cáo khi trùng kỳ)
 SEED_CUC = "seed:CUC"
-SEED_PRIORITY = ["seed:S_RPT", "seed:S_XLS"]
+SEED_PRIORITY = ["seed:S_RPT2", "seed:S_RPT", "seed:S_XLS"]  # báo cáo 27/11 → báo cáo 15/09 → Excel của Cục
 
 
 def series_origin(origin: str) -> str:
