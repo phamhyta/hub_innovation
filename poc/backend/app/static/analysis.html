@@ -152,8 +152,11 @@ function draw(c, box) {
     case "hbar_hl":  // so sánh quốc tế theo thứ tự của báo cáo: Việt Nam nổi bật, nước khác màu trung tính
       return hbarChart(box, { unit: u, sort: false, rows: rows.map((r) => ({ label: r.category, value: r.value,
         color: String(r.category).startsWith("Việt Nam") ? "var(--series-1)" : NEUTRAL })) });
-    case "hbar_list":  // danh sách theo tên (không sắp xếp theo giá trị → không xếp hạng)
-      return hbarChart(box, { rows: rows.map((r) => ({ label: r.category, value: r.value })), unit: u, sort: false });
+    case "hbar_list": {  // danh sách theo tên (không sắp xếp theo giá trị → không xếp hạng); dòng toàn quốc để cuối
+      const nat = (r) => /^Toàn quốc/.test(r.category);
+      const rs = [...rows.filter((r) => !nat(r))].sort((a, b) => String(a.category).localeCompare(String(b.category), "vi")).concat(rows.filter(nat));
+      return hbarChart(box, { rows: rs.map((r) => ({ label: r.category, value: r.value, color: nat(r) ? NEUTRAL : undefined })), unit: u, sort: false });
+    }
     case "column1": {
       const g = [...bySeries(rows)];
       return columnChart(box, { cats: g[0][1].map((r) => r.category), series: g.map(([name, rs]) => ({ name, values: rs.map((r) => r.value) })), unit: u, label: c.message });

@@ -322,7 +322,7 @@ CHART_SPEC: dict[str, tuple[str, str, list[str], Callable | None]] = {
     # Hiệu quả
     "C_STID_GDP": ("efficiency", "line", ["0301"], _m_change("Tỷ trọng STID trong GDP", "%")),
     "C_LP_TREND": ("efficiency", "line", ["0303"], _m_change("Tốc độ tăng năng suất lao động", "%")),
-    "C_LP_SECTOR": ("efficiency", "line", ["0303"], _m_lp_sector),
+    "C_LP_SECTOR": ("efficiency", "column", ["0303"], _m_lp_sector),  # cột nhóm: so sánh các khu vực theo năm
     "C_LP_OWNERSHIP": ("efficiency", "line", ["0303"], None),
     "C_LP_REQUIRED": ("efficiency", "column", ["0303"], _m_required),
     "C_LP_PPP": ("efficiency", "hbar_hl", ["0303"], _m_hl("Năng suất lao động", "nghìn USD PPP")),
@@ -384,6 +384,8 @@ def build_charts(session: Session) -> list[dict]:
         data = [{"series": r.series, "category": r.category, "value": r.value, "unit": r.unit, "note": r.note} for r in rs]
         units = {r.unit for r in rs if r.unit}
         notes = list(dict.fromkeys(r.note for r in rs if r.note))
+        if kind == "hbar_list":
+            notes.append("Xếp theo tên, không xếp hạng")
         available = any(r.value is not None for r in rs)
         message = None
         if msg_fn and available:
